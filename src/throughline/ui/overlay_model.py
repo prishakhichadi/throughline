@@ -24,11 +24,14 @@ from throughline.domain.events import (
     TrackingStatus,
     TranscriptUpdate,
 )
+from throughline.summary.base import compress
 
 if TYPE_CHECKING:
     from throughline.domain.model import Deck
 
 GHOST_VISIBLE_S: Final = 25.0
+REVISIT_SHOWN: Final = 3
+"""Missed points listed on the overlay itself; the rest are in the pill and the report."""
 TRANSCRIPT_TAIL_CHARS: Final = 140
 
 
@@ -97,6 +100,20 @@ class OverlayState:
 
     def ghost_visible(self, now: float) -> bool:
         return bool(self.ghost_lines) and now < self.ghost_until
+
+
+def revisit_panel(missed: tuple[MissedItem, ...]) -> tuple[tuple[str, ...], str]:
+    """Lines and a source label listing the newest missed points, newest first.
+
+    The presenter must see what to go back to without touching the laptop, so
+    these stay on the overlay until each point is covered.
+    """
+    shown = tuple(reversed(missed[-REVISIT_SHOWN:]))
+    lines = tuple(f"Slide {m.slide_number}  ·  {compress(m.text)}" for m in shown)
+    source = (
+        "To revisit" if len(missed) <= REVISIT_SHOWN else f"To revisit  ·  {len(missed)} in all"
+    )
+    return lines, source
 
 
 def initial_state(deck: Deck) -> OverlayState:

@@ -7,9 +7,11 @@
 * A breathing dot shows Throughline is listening and swells a little with
   your voice. Slide progress sits along the bottom as thin segments.
 * Missed points appear as a small amber pill ("2 to revisit"), never a red
-  flash. Hovering it lists them. Rehearsal mode also shows the transcript.
-* A ghost recovery card fades in for skipped sections and clears itself when
-  the presenter covers the points or after ~25 s.
+  flash, and the newest are listed in an amber panel until they are covered,
+  so the presenter never has to touch the laptop to see them. Hovering the
+  pill lists more. Rehearsal mode also shows the transcript.
+* For a skipped section a recovery summary takes the panel for ~25 s, or until
+  the presenter covers the points, then the list comes back.
 * Drag to move, corner grip (shown on hover) to resize, snaps to screen edges,
   remembers its place. Double-click toggles compact. Click-through mode lets
   clicks fall through to the slides.
@@ -37,7 +39,13 @@ from throughline.ui.assets import ui_font
 from throughline.ui.components import FitLabel
 from throughline.ui.kit.meters import BreathingDot, rms_to_level
 from throughline.ui.motion import animate_property
-from throughline.ui.overlay_model import GHOST_VISIBLE_S, Indicator, MissedItem, OverlayState
+from throughline.ui.overlay_model import (
+    GHOST_VISIBLE_S,
+    Indicator,
+    MissedItem,
+    OverlayState,
+    revisit_panel,
+)
 from throughline.ui.tokens import MOTION, OVERLAY, RADIUS, SPACE, TYPE
 
 if TYPE_CHECKING:
@@ -454,10 +462,12 @@ class OverlayWindow(QWidget):
         self._apply_flags()
         self.setMinimumSize(300 + 2 * SHADOW_PX, 104 + 2 * SHADOW_PX)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self._build()
         self._ghost_timer = QTimer(self)
         self._ghost_timer.setSingleShot(True)
-        self._ghost_timer.timeout.connect(self._hide_ghost)
+        self._ghost_timer.timeout.connect(self._render)
+        self._panel = ""
+        """What the amber panel shows: "summary", "revisit" or "" (hidden)."""
+        self._build()
         self._resize_commit = QTimer(self)
         self._resize_commit.setSingleShot(True)
         self._resize_commit.setInterval(RESIZE_SETTLE_MS)
@@ -611,16 +621,16 @@ class OverlayWindow(QWidget):
         return QRectF(self.rect()).adjusted(SHADOW_PX, SHADOW_PX, -SHADOW_PX, -SHADOW_PX)
 
     def set_state(self, state: OverlayState, now: float) -> None:
-        ghost_was_visible = self._ghost.isVisible()
-        previous = self._state.current
+        previous = self._state
         self._state = state
+        if state.ghost_visible(now) and state.ghost_until != previous.ghost_until:
+            seconds = min(state.ghost_until - now, GHOST_VISIBLE_S)
+            self._ghost_timer.start(max(1, int(seconds * 1000)))
+        elif not state.ghost_lines:
+            self._ghost_timer.stop()
         self._render()
-        if state.current and state.current != previous:
+        if state.current and state.current != previous.current:
             self._ease_in_current()
-        if state.ghost_visible(now) and not ghost_was_visible:
-            self._show_ghost(state.ghost_until - now)
-        elif not state.ghost_lines and ghost_was_visible:
-            self._hide_ghost()
 
     def set_level(self, rms: float) -> None:
         """Microphone level, so the listening dot breathes with the speaker's voice."""
@@ -678,9 +688,34 @@ class OverlayWindow(QWidget):
         elif not options.compact and options.rehearsal and state.transcript:
             detail = f"Heard: “…{state.transcript.strip()}”"
         self._details.setText(detail)
-        if state.ghost_lines:
-            self._ghost.set_content(state.ghost_lines, f"{state.ghost_provider} summary")
+        self._sync_panel()
         self._fit_rows()
+
+    def _sync_panel(self) -> None:
+        """Fill the amber panel: a fresh recovery summary, else the points to revisit."""
+        state = self._state
+        if self._ghost_timer.isActive() and state.ghost_lines:
+            panel, lines, source = "summary", state.ghost_lines, f"{state.ghost_provider} summary"
+        elif state.missed:
+            panel = "revisit"
+            lines, source = revisit_panel(state.missed)
+        else:
+            panel, lines, source = "", (), ""
+        appearing = bool(panel) and not self._panel
+        self._panel = panel
+        if not panel:
+            self._ghost.setVisible(False)
+            return
+        self._ghost.set_content(lines, source)
+        self._ghost.setVisible(True)
+        if appearing:
+            self._fade_in_panel()
+
+    def _fade_in_panel(self) -> None:
+        if self._options.reduced_motion or not self.isVisible():
+            self._ghost_effect.setOpacity(1.0)
+            return
+        animate_property(self._ghost_effect, b"opacity", 1.0, MOTION.slow, start=0.0)
 
     def _ease_in_current(self) -> None:
         """Set new text at once, then let it rise from soft to full strength."""
@@ -698,16 +733,19 @@ class OverlayWindow(QWidget):
 
         The card keeps the size the presenter gave it, so rows must give way
         rather than draw over each other: first the "Heard" line, then the next
-        point, then the summary narrows to one row per line and finally to a
+        point, then the panel narrows to one row per line and finally to a
         single line. The current point shrinks its font down to its minimum; in
-        the smallest overlay the summary takes its place until it fades.
+        the smallest overlay a fresh summary takes its place until it fades,
+        while the list of points to revisit gives way to it (the pill still
+        counts them).
         """
         self._fit_status_row()
         self._current.setVisible(True)
         self._next.setVisible(not self._options.compact and bool(self._next.full_text()))
         self._details.setVisible(bool(self._details.full_text()))
         width = max(1, round(self.card_rect().width()) - 2 * SPACE.xl)
-        ghost = self._ghost.isVisible()
+        ghost = bool(self._panel)
+        self._ghost.setVisible(ghost)  # it may have given way at a smaller size
         if ghost:
             self._ghost.set_max_lines(None)
             self._ghost.setFixedHeight(self._ghost.height_for(width))
@@ -719,7 +757,11 @@ class OverlayWindow(QWidget):
             steps += [
                 lambda: self._narrow_ghost(width, self._ghost.line_count),
                 lambda: self._narrow_ghost(width, 1),
-                lambda: self._current.setVisible(False),
+                lambda: (
+                    self._current.setVisible(False)
+                    if self._panel == "summary"
+                    else self._ghost.setVisible(False)
+                ),
             ]
         for step in steps:
             if self._rows_fit():
@@ -762,20 +804,6 @@ class OverlayWindow(QWidget):
             return True
         layout.invalidate()
         return layout.minimumSize().height() <= self.height()
-
-    def _show_ghost(self, seconds: float) -> None:
-        self._ghost.setVisible(True)
-        self._fit_rows()
-        self._ghost_timer.start(max(1, int(min(seconds, GHOST_VISIBLE_S) * 1000)))
-        if self._options.reduced_motion:
-            self._ghost_effect.setOpacity(1.0)
-            return
-        animate_property(self._ghost_effect, b"opacity", 1.0, MOTION.slow, start=0.0)
-
-    def _hide_ghost(self) -> None:
-        self._ghost_timer.stop()
-        self._ghost.setVisible(False)
-        self._fit_rows()
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Qt override
         painter = QPainter(self)

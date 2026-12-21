@@ -75,8 +75,39 @@ def test_overlay_ghost_card_shows_and_clears(qtbot) -> None:
     )
     assert overlay._ghost.isVisible()
     assert "Mention the cost" in overlay._ghost.text()
-    overlay.set_state(_state(), 1.0)
+    overlay.set_state(_state(missed=()), 1.0)
     assert not overlay._ghost.isVisible()
+
+
+def test_missed_points_stay_on_the_overlay_without_hovering(qtbot) -> None:
+    """Missed points were only listed when hovering the pill, so a presenter had
+    to reach for the laptop mid-talk to see what they skipped."""
+    overlay = OverlayWindow(OverlayOptions(rehearsal=False, reduced_motion=True))
+    qtbot.addWidget(overlay)
+    overlay.resize(640, 240)
+    overlay.show()
+    overlay.set_state(_state(), 0.0)
+    assert overlay._ghost.isVisible()
+    assert "Slide 1  ·  Cities are hotter" in overlay._ghost.text()
+    assert "To revisit" in overlay._ghost.text()
+    assert overlay._current.isVisible()
+    overlay.set_state(_state(missed=()), 1.0)  # the presenter went back and covered it
+    assert not overlay._ghost.isVisible()
+
+
+def test_points_to_revisit_return_after_a_summary_fades(qtbot) -> None:
+    overlay = OverlayWindow(OverlayOptions(reduced_motion=True))
+    qtbot.addWidget(overlay)
+    overlay.resize(640, 240)
+    overlay.show()
+    overlay.set_state(
+        _state(ghost_lines=("Mention the cost",), ghost_provider="Local", ghost_until=20.0), 0.0
+    )
+    assert "Local summary" in overlay._ghost.text()
+    overlay._ghost_timer.start(1)  # let the summary's time run out now
+    qtbot.waitUntil(lambda: "To revisit" in overlay._ghost.text())
+    assert overlay._ghost.isVisible()
+    assert "Mention the cost" not in overlay._ghost.text()
 
 
 def test_overlay_options_and_navigation(qtbot) -> None:
@@ -442,7 +473,9 @@ def test_overlay_rows_never_overlap_when_a_summary_appears(qtbot, size) -> None:
     assert all(card.contains(row) for row in rows)
     # Only the smallest overlay gives the current point's place to the summary.
     assert overlay._current.isVisible() or size != (640, 240)
-    overlay._hide_ghost()
+    overlay._ghost_timer.start(1)  # the summary fades; the list gives way if needed
+    qtbot.waitUntil(lambda: overlay._panel == "revisit")
+    qtbot.wait(50)  # let the layout settle, as after the summary appeared
     assert overlay._current.isVisible()
     status = [
         w
