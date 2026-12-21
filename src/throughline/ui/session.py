@@ -251,7 +251,7 @@ class SessionController(QObject):
             if saved.x is not None and saved.y is not None
             else None
         )
-        overlay.place(geometry, saved.screen)
+        overlay.place(geometry, saved.screen, saved.corner)
         overlay.geometry_committed.connect(self._remember_geometry)
         overlay.navigate.connect(
             lambda step: self.next_slide() if step > 0 else self.previous_slide()

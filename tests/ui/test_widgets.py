@@ -5,11 +5,12 @@ import pytest
 from PySide6.QtCore import QRect, Qt
 
 from throughline.paths import AppPaths
-from throughline.settings.model import Settings, SummaryProvider
+from throughline.settings.model import OverlayCorner, OverlaySettings, Settings, SummaryProvider
 from throughline.settings.store import SettingsStore
 from throughline.ui.components import FitLabel
-from throughline.ui.overlay import OverlayOptions, OverlayWindow
+from throughline.ui.overlay import SHADOW_PX, OverlayOptions, OverlayWindow
 from throughline.ui.overlay_model import Indicator, MissedItem, OverlayState
+from throughline.ui.tokens import SPACE
 
 pytestmark = pytest.mark.gui
 
@@ -131,6 +132,26 @@ def test_overlay_place_falls_back_to_visible_area(qtbot) -> None:
     overlay.place(QRect(-99999, -99999, 500, 150), "missing-screen")
     screen = overlay.screen().availableGeometry()
     assert screen.contains(overlay.geometry().topLeft())
+
+
+@pytest.mark.parametrize("corner", list(OverlayCorner))
+def test_new_overlay_sits_in_a_corner_not_the_middle(qtbot, corner) -> None:
+    """A new overlay opened in the top middle of the screen, over the slides."""
+    overlay = OverlayWindow(OverlayOptions())
+    qtbot.addWidget(overlay)
+    overlay.place(None, None, corner)
+    area = overlay.screen().availableGeometry()
+    card = overlay.geometry().adjusted(SHADOW_PX, SHADOW_PX, -SHADOW_PX, -SHADOW_PX)
+    margin = max(SPACE.lg, SHADOW_PX)
+    if corner.value.endswith("right"):
+        assert area.right() - card.right() == margin
+    elif corner.value.endswith("left"):
+        assert card.left() - area.left() == margin
+    if corner.value.startswith("top"):
+        assert card.top() - area.top() == margin
+    else:
+        assert area.bottom() - card.bottom() == margin
+    assert OverlaySettings().corner is OverlayCorner.TOP_RIGHT
 
 
 def test_smallest_overlay_never_cuts_off_the_missed_pill(qtbot) -> None:

@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from throughline.settings.model import OverlayCorner
 from throughline.ui.assets import ui_font
 from throughline.ui.components import FitLabel
 from throughline.ui.kit.meters import BreathingDot, rms_to_level
@@ -54,6 +55,7 @@ if TYPE_CHECKING:
     from PySide6.QtGui import QEnterEvent, QKeyEvent, QMouseEvent, QPaintEvent
 
 SNAP_DISTANCE_PX: Final = 24
+DEFAULT_SIZE: Final = QSize(640, 240)
 RESIZE_SETTLE_MS: Final = 400
 SHADOW_PX: Final = 18
 """Transparent margin around the card where its shadow is drawn."""
@@ -651,20 +653,41 @@ class OverlayWindow(QWidget):
         self._render()
         self.update()
 
-    def place(self, geometry: QRect | None, screen_name: str | None) -> None:
-        """Restore a saved geometry, or default to the top centre of a screen."""
+    def place(
+        self,
+        geometry: QRect | None,
+        screen_name: str | None,
+        corner: OverlayCorner = OverlayCorner.TOP_RIGHT,
+        size: QSize | None = None,
+    ) -> None:
+        """Restore a saved geometry, or tuck the card into a corner of a screen.
+
+        A corner keeps the overlay off the middle of the slides and the app's own
+        window; the card sits a small margin in from the screen edges. ``size``
+        is used when there is no saved geometry (or it is off every screen).
+        """
         screen = next(
             (s for s in QGuiApplication.screens() if s.name() == screen_name),
             QGuiApplication.primaryScreen(),
         )
-        if geometry is not None and screen.availableGeometry().intersects(geometry):
+        area = screen.availableGeometry()
+        if geometry is not None and area.intersects(geometry):
             self.setGeometry(geometry)
             return
-        area = screen.availableGeometry()
-        width = min(geometry.width() if geometry else 640, area.width())
-        height = geometry.height() if geometry else 240
-        top = area.top() + max(0, SPACE.lg - SHADOW_PX)
-        self.setGeometry(area.center().x() - width // 2, top, width, height)
+        size = geometry.size() if geometry is not None else size or DEFAULT_SIZE
+        width, height = min(size.width(), area.width()), min(size.height(), area.height())
+        # The window (shadow margin included) stays on screen: macOS pushes windows
+        # back below the menu bar anyway.
+        inset = max(0, SPACE.lg - SHADOW_PX)
+        name = corner.value
+        if name.endswith("left"):
+            x = area.left() + inset
+        elif name.endswith("right"):
+            x = area.left() + area.width() - width - inset
+        else:
+            x = area.center().x() - width // 2
+        y = area.top() + inset if name.startswith("top") else area.bottom() + 1 - height - inset
+        self.setGeometry(x, y, width, height)
 
     # ------------------------------------------------------------------ rendering
 
