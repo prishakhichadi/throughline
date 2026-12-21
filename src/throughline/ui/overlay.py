@@ -743,7 +743,9 @@ class OverlayWindow(QWidget):
                 for w in (self._dot, self._status, self._slide, self._missed_pill, self._privacy)
                 if not w.isHidden()
             ]
-            return sum(w.sizeHint().width() for w in shown) + SPACE.sm * (len(shown) - 1)
+            # The dot has a fixed size and no size hint: count its real width.
+            widths = (max(w.sizeHint().width(), w.minimumWidth()) for w in shown)
+            return sum(widths) + SPACE.sm * (len(shown) - 1)
 
         if needed() > available and not cloud:
             self._privacy.setVisible(False)

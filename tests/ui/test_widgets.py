@@ -102,6 +102,19 @@ def test_overlay_place_falls_back_to_visible_area(qtbot) -> None:
     assert screen.contains(overlay.geometry().topLeft())
 
 
+def test_smallest_overlay_never_cuts_off_the_missed_pill(qtbot) -> None:
+    """The status row left out the dot's width, so "1 to revisit" was clipped."""
+    overlay = OverlayWindow(OverlayOptions(rehearsal=True))
+    qtbot.addWidget(overlay)
+    overlay.resize(300, 0)  # as small as the overlay will go
+    overlay.show()
+    overlay.set_state(_state(), 0.0)
+    qtbot.wait(50)
+    pill = overlay._missed_pill
+    assert pill.isVisible()
+    assert pill.width() >= pill.sizeHint().width()
+
+
 def test_fit_label_shrinks_long_text(qtbot) -> None:
     widget = FitLabel(max_px=40, min_px=12)
     qtbot.addWidget(widget)
