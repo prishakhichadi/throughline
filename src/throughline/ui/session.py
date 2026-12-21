@@ -16,7 +16,7 @@ from throughline.errors import AudioDeviceError, ThroughlineError
 from throughline.services.event_bus import EventBus
 from throughline.services.factory import PipelineBuilder, create_engine
 from throughline.services.hotkeys import GlobalHotkeys, HotkeyActions
-from throughline.settings.model import Mode
+from throughline.settings.model import Mode, OverlaySettings
 from throughline.slides.sync import SlideSync, automation_denied_text, default_probe
 from throughline.ui.bridge import EventBridge
 from throughline.ui.overlay import OverlayOptions, OverlayWindow
@@ -259,6 +259,18 @@ class SessionController(QObject):
         overlay.set_state(self._state, 0.0)
         overlay.show()
         self._overlay = overlay
+
+    def reset_overlay_position(self) -> None:
+        """Forget where the overlay was dragged and put it back in its corner."""
+        overlay = self._settings.overlay.model_copy(
+            update={"x": None, "y": None, "corner": OverlaySettings().corner}
+        )
+        self._settings = self._settings.model_copy(update={"overlay": overlay})
+        self._settings_store.save(self._settings)
+        self.settings_changed.emit(self._settings)
+        if self._overlay is not None:
+            self._overlay.place(None, overlay.screen, overlay.corner, self._overlay.size())
+            self._overlay.show()
 
     def _remember_geometry(self, geometry: QRect, screen: str) -> None:
         overlay = self._settings.overlay.model_copy(

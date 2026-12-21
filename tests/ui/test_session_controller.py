@@ -25,7 +25,7 @@ from throughline.paths import AppPaths
 from throughline.services.engine import EngineConfig, SessionEngine
 from throughline.services.factory import Pipeline
 from throughline.services.history import SessionHistory
-from throughline.settings.model import Settings
+from throughline.settings.model import OverlayCorner, Settings
 from throughline.settings.store import SettingsStore
 from throughline.stt.endpointing import EndpointerConfig
 from throughline.summary.providers import create_summarizer
@@ -206,6 +206,20 @@ def test_moving_the_overlay_is_remembered(qtbot, controller, tmp_path: Path) -> 
         AppPaths(tmp_path / "data", tmp_path / "cache", tmp_path / "logs").settings_file
     ).load()
     assert saved.overlay.screen == "Built-in"
+
+
+def test_resetting_the_overlay_puts_it_back_in_its_corner(qtbot, controller) -> None:  # type: ignore[no-untyped-def]
+    with qtbot.waitSignal(controller.ready, timeout=5000):
+        controller.prepare()
+    controller.start()
+    controller._remember_geometry(QRect(10, 20, 500, 200), "Built-in")
+    with qtbot.waitSignal(controller.settings_changed) as changed:
+        controller.reset_overlay_position()
+    saved = changed.args[0].overlay
+    assert (saved.x, saved.y) == (None, None)
+    assert saved.corner is OverlayCorner.TOP_RIGHT
+    area = controller.overlay.screen().availableGeometry()
+    assert controller.overlay.geometry().right() > area.center().x()  # on the right, not at 10
 
 
 def test_closing_the_app_mid_session_still_saves_it(qtbot, controller, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]

@@ -233,6 +233,13 @@ class MainWindow(QMainWindow):
                 Command("Pause or resume listening", self._toggle_pause, "pause", "Session"),
                 Command("Show or hide the overlay", self._toggle_overlay, "eye", "Session"),
                 Command(
+                    "Reset overlay position",
+                    self._reset_overlay_position,
+                    "eye",
+                    "Session",
+                    keywords=("move", "corner", "place"),
+                ),
+                Command(
                     "Finish and see report",
                     self._stop_session,
                     "flag",
@@ -550,6 +557,10 @@ class MainWindow(QMainWindow):
     def _toggle_overlay(self) -> None:
         if self._session is not None:
             self._session.toggle_overlay()
+
+    def _reset_overlay_position(self) -> None:
+        if self._session is not None:
+            self._session.reset_overlay_position()
 
     def _toggle_pause(self) -> None:
         if self._session is not None:
