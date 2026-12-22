@@ -47,6 +47,7 @@ from throughline.ui.overlay_model import (
     OverlayState,
     revisit_panel,
 )
+from throughline.ui.platform import float_over_full_screen
 from throughline.ui.tokens import MOTION, OVERLAY, RADIUS, SPACE, TYPE
 
 if TYPE_CHECKING:
@@ -212,6 +213,7 @@ class MissedPill(QWidget):
         anchor = self.mapToGlobal(QPoint(self.width(), self.height() + 6))
         self._popup.move(anchor.x() - self._popup.width() + SHADOW_PX, anchor.y() - SHADOW_PX // 2)
         self._popup.show()
+        float_over_full_screen(self._popup)  # or it would open underneath the overlay
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Qt override
         if not self._text:
@@ -460,6 +462,9 @@ class OverlayWindow(QWidget):
         self.setAccessibleName("Presentation overlay")
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        # macOS hides tool windows when their app isn't in front, which is the whole
+        # time the presenter's slides are.
+        self.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
         self._apply_flags()
         self.setMinimumSize(300 + 2 * SHADOW_PX, 104 + 2 * SHADOW_PX)
@@ -879,6 +884,10 @@ class OverlayWindow(QWidget):
             self.hide()
         else:
             super().keyPressEvent(event)
+
+    def showEvent(self, event: object) -> None:  # noqa: N802 - Qt override
+        super().showEvent(event)  # type: ignore[arg-type]
+        float_over_full_screen(self)
 
     def hideEvent(self, event: object) -> None:  # noqa: N802 - Qt override
         popup = self._missed_pill.popup()
