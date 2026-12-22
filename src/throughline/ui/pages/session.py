@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from throughline.ui.assets import display_font
@@ -28,6 +28,10 @@ if TYPE_CHECKING:
 DOWNLOAD_NOTE = (
     "The first run downloads two small models, about 275 MB. After that, Throughline works offline."
 )
+
+
+QUIET_WARNING_MS: Final = 8000
+"""Silence before suggesting a microphone problem; speakers pause between points."""
 
 
 class PreparingPage(ScrollPage):
@@ -154,6 +158,10 @@ class LivePage(ScrollPage):
         )
         self.quiet.setProperty("tone", "attention")
         self.quiet.setVisible(False)
+        self._quiet_timer = QTimer(self)
+        self._quiet_timer.setSingleShot(True)
+        self._quiet_timer.setInterval(QUIET_WARNING_MS)
+        self._quiet_timer.timeout.connect(lambda: self.quiet.setVisible(True))
         status_card.body.addWidget(self.quiet)
 
         slide_row = QHBoxLayout()
@@ -239,6 +247,7 @@ class LivePage(ScrollPage):
 
     def set_paused(self) -> None:
         self.dot.set_state("paused")
+        self._clear_quiet_warning()
         self.meter.set_active(False)
         self.status.setText("Paused")
         self.hint.setText("Throughline isn't listening. Resume when you're ready.")
@@ -247,6 +256,7 @@ class LivePage(ScrollPage):
 
     def set_finishing(self, text: str = "Building your report…") -> None:
         self.dot.set_state("idle")
+        self._clear_quiet_warning()
         self.meter.set_active(False)
         self.status.setText("Wrapping up")
         self.hint.setText(text)
@@ -254,7 +264,14 @@ class LivePage(ScrollPage):
     def set_level(self, rms: float) -> None:
         self.meter.set_rms(rms)
         self.dot.set_level(self.meter.display_level)
-        self.quiet.setVisible(self.dot.state() == "listening" and self.meter.is_quiet())
+        if self.dot.state() != "listening" or not self.meter.is_quiet():
+            self._clear_quiet_warning()
+        elif self.quiet.isHidden() and not self._quiet_timer.isActive():
+            self._quiet_timer.start()
+
+    def _clear_quiet_warning(self) -> None:
+        self._quiet_timer.stop()
+        self.quiet.setVisible(False)
 
     def set_slide(self, number: int, total: int, title: str) -> None:
         text = f"Slide {number} of {total}"

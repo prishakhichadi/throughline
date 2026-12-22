@@ -597,3 +597,25 @@ def test_app_icon_is_the_mark_at_desktop_sizes(qapp) -> None:
     image = icon.pixmap(256).toImage()
     assert image.pixelColor(0, 0).alpha() == 0  # the grid's margin
     assert image.pixelColor(128, 60).alpha() == 255  # the tile
+
+
+def test_quiet_warning_waits_out_normal_pauses(qtbot) -> None:
+    """It flashed in every pause between sentences, and stayed up while wrapping up."""
+    from throughline.settings.model import HotkeySettings
+    from throughline.ui.pages.session import QUIET_WARNING_MS, LivePage
+
+    page = LivePage(HotkeySettings())
+    qtbot.addWidget(page)
+    page.show()
+    page.set_listening()
+    page.set_level(0.0)
+    assert not page.quiet.isVisible()  # a pause, not a problem
+    assert QUIET_WARNING_MS >= 5000
+    page._quiet_timer.start(1)  # let the wait run out now
+    qtbot.waitUntil(page.quiet.isVisible)
+    page.set_level(0.0)
+    assert page.quiet.isVisible()  # still quiet, still shown
+    page.set_finishing()
+    assert not page.quiet.isVisible()
+    page.set_level(0.0)
+    assert not page._quiet_timer.isActive()  # nothing to warn about any more
