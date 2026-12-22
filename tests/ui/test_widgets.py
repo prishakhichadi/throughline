@@ -797,3 +797,22 @@ def test_quiet_warning_waits_out_normal_pauses(qtbot) -> None:
     assert not page.quiet.isVisible()
     page.set_level(0.0)
     assert not page._quiet_timer.isActive()  # nothing to warn about any more
+
+
+def test_a_starred_point_is_still_starred_after_reopening_the_app(qtbot, app_env) -> None:
+    from throughline.ui.main_window import MainWindow
+
+    paths, store, settings = app_env
+    script = paths.data.parent / "talk.txt"
+    script.write_text("Trees cool the streets.\n\nOne tree costs three hundred dollars.\n")
+    first = MainWindow(settings, store, paths, reduced_motion=True)
+    qtbot.addWidget(first)
+    first.open_deck(script)
+    assert first._deck is not None
+    point = first._deck.points[-1]
+    first._on_must_say(point.id, True)
+    again = MainWindow(settings, store, paths, reduced_motion=True)
+    qtbot.addWidget(again)
+    again.open_deck(script)
+    assert again._deck is not None
+    assert [p.text for p in again._deck.points if p.must_say] == [point.text]
