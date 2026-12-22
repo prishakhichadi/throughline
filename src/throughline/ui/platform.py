@@ -3,11 +3,18 @@
 from __future__ import annotations
 
 import ctypes
+import importlib
 import logging
 import subprocess
+from typing import TYPE_CHECKING, Any
+
+from PySide6.QtGui import QGuiApplication
 
 from throughline.branding import WINDOWS_APP_USER_MODEL_ID
 from throughline.system import current_platform
+
+if TYPE_CHECKING:
+    from PySide6.QtWidgets import QWidget
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +51,33 @@ def prefers_reduced_motion() -> bool:
     except (OSError, subprocess.SubprocessError, AttributeError):
         logger.debug("Could not read the reduced-motion preference", exc_info=True)
         return False
+
+
+def float_over_full_screen(window: QWidget) -> None:
+    """Let a macOS window show above another app's full-screen slideshow.
+
+    PowerPoint and Keynote present in a Space of their own, where windows of
+    other apps don't appear unless they join every Space as full-screen
+    companions. Call it once the native window exists; Qt makes a new one when
+    the window's flags change, so call it on every show.
+    """
+    if QGuiApplication.platformName() != "cocoa":
+        return
+    try:
+        appkit: Any = importlib.import_module("AppKit")
+        objc: Any = importlib.import_module("objc")
+        native = objc.objc_object(c_void_p=int(window.winId())).window()
+        native.setCollectionBehavior_(
+            appkit.NSWindowCollectionBehaviorCanJoinAllSpaces
+            | appkit.NSWindowCollectionBehaviorFullScreenAuxiliary
+            | appkit.NSWindowCollectionBehaviorStationary
+        )
+        # Clicking it must not bring Throughline forward and end the slideshow.
+        native.setStyleMask_(native.styleMask() | appkit.NSWindowStyleMaskNonactivatingPanel)
+        native.setHidesOnDeactivate_(False)
+        native.setLevel_(appkit.NSScreenSaverWindowLevel)
+    except Exception:
+        logger.warning("The overlay may not show over full-screen slides", exc_info=True)
 
 
 def set_windows_app_id() -> None:

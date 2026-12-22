@@ -39,6 +39,7 @@ from throughline.errors import DeckImportError, ThroughlineError
 from throughline.report.render import to_html, to_markdown
 from throughline.services.factory import load_deck
 from throughline.services.history import SessionHistory
+from throughline.services.stars import StarStore
 from throughline.settings.model import Mode
 from throughline.slides.importers import SUPPORTED_SUFFIXES
 from throughline.ui.kit.feedback import ToastHost
@@ -94,6 +95,7 @@ class MainWindow(QMainWindow):
         self._settings = settings
         self._store = store
         self._paths = paths
+        self._stars = StarStore(paths.stars_file)
         self._reduced_motion = reduced_motion
         self._deck: Deck | None = None
         self._session: SessionController | None = None
@@ -232,6 +234,13 @@ class MainWindow(QMainWindow):
             commands += [
                 Command("Pause or resume listening", self._toggle_pause, "pause", "Session"),
                 Command("Show or hide the overlay", self._toggle_overlay, "eye", "Session"),
+                Command(
+                    "Reset overlay position",
+                    self._reset_overlay_position,
+                    "eye",
+                    "Session",
+                    keywords=("move", "corner", "place"),
+                ),
                 Command(
                     "Finish and see report",
                     self._stop_session,
@@ -411,7 +420,7 @@ class MainWindow(QMainWindow):
                 "Throughline knows what you plan to say.",
                 tone="attention",
             )
-        self._deck = deck
+        self._deck = self._stars.restore(deck)
         self._show_review()
 
     # ------------------------------------------------------------------ review
@@ -434,16 +443,13 @@ class MainWindow(QMainWindow):
     def _on_must_say(self, point_id: str, must_say: bool) -> None:
         if self._deck is not None:
             self._deck = self._deck.with_must_say([point_id], must_say)
+            self._stars.remember(self._deck)
 
     def _apply_script(self, text: str) -> None:
         if self._deck is None or self._deck.source_path is None:
             return
-        must_say = [p.id for p in self._deck.points if p.must_say]
+        # Reopening restores the stars on every line whose wording is unchanged.
         self.open_deck(Path(self._deck.source_path), text or None)
-        if self._deck is not None and must_say:
-            known = [pid for pid in must_say if pid in {p.id for p in self._deck.points}]
-            self._deck = self._deck.with_must_say(known)
-            self._show_review()
 
     # ------------------------------------------------------------------ preparing
 
@@ -518,8 +524,7 @@ class MainWindow(QMainWindow):
             self._drop_session()
             self._on_prepare_failed_text(exc.user_text())
             return
-        self._live.set_listening()
-        self._live.hint.setText("Start presenting whenever you're ready.")
+        self._live.set_starting()  # the engine says when the microphone is open
         self._live.set_mode(
             rehearsal=self._settings.mode is Mode.REHEARSAL,
             deck_title=self._deck.title if self._deck else "",
@@ -550,6 +555,10 @@ class MainWindow(QMainWindow):
     def _toggle_overlay(self) -> None:
         if self._session is not None:
             self._session.toggle_overlay()
+
+    def _reset_overlay_position(self) -> None:
+        if self._session is not None:
+            self._session.reset_overlay_position()
 
     def _toggle_pause(self) -> None:
         if self._session is not None:

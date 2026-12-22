@@ -26,6 +26,10 @@ class AppPaths:
         return self.data / "history"
 
     @property
+    def stars_file(self) -> Path:
+        return self.data / "stars.json"
+
+    @property
     def models(self) -> Path:
         return self.cache / "models"
 
