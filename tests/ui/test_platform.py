@@ -39,6 +39,7 @@ def test_overlay_stays_up_while_another_app_presents(qtbot, monkeypatch) -> None
     overlay.set_options(overlay_module.OverlayOptions(click_through=True))
     assert floated == [overlay, overlay]  # new flags make a new native window
     overlay.set_state(OverlayState(missed=(MissedItem("p", 1, "Costs"),)), 0.0)
+    overlay._missed_pill.set_listed(0)  # as when the card has no room
     overlay._missed_pill.show_popup()
     popup = overlay._missed_pill.popup()
     assert floated[-1] is popup

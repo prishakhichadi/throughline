@@ -9,8 +9,8 @@
 * Missed points appear as a small amber pill ("2 to revisit"), never a red
   flash, and the newest are listed in an amber panel until they are covered,
   so the presenter never has to touch the laptop to see them. The card grows
-  to fit the list and shrinks back afterwards. Hovering the pill opens the
-  list only when the card has no room for it. Rehearsal mode also shows the
+  to fit the list and shrinks back afterwards. Hovering the pill lists
+  the points the card has no room for. Rehearsal mode also shows the
   transcript.
 * For a skipped section a cloud summary leads the panel for ~25 s, or until
   the presenter covers the points. A local summary only repeats the points, so
@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import html
 from dataclasses import dataclass, replace
+from functools import partial
 from typing import TYPE_CHECKING, Final
 
 from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal
@@ -45,6 +46,7 @@ from throughline.ui.kit.meters import BreathingDot, rms_to_level
 from throughline.ui.motion import animate_property
 from throughline.ui.overlay_model import (
     GHOST_VISIBLE_S,
+    REVISIT_SHOWN,
     Indicator,
     MissedItem,
     OverlayState,
@@ -63,7 +65,6 @@ DEFAULT_SIZE: Final = QSize(640, 240)
 RESIZE_SETTLE_MS: Final = 400
 SHADOW_PX: Final = 18
 """Transparent margin around the card where its shadow is drawn."""
-MAX_POPUP_MISSED: Final = 5
 MIN_CARD_ALPHA: Final = 0.7
 """Even at the lowest opacity setting the card stays dark enough to read text on."""
 MAX_SEGMENTS: Final = 24
@@ -160,13 +161,13 @@ class ElidedText(QLabel):
 
 
 class MissedPill(QWidget):
-    """Amber "N to revisit" pill. Hovering it lists the missed points."""
+    """Amber "N to revisit" pill. Hovering it lists the points the card doesn't."""
 
     def __init__(self, px: int, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._text = ""
         self._items: tuple[MissedItem, ...] = ()
-        self._listed_on_card = False
+        self._listed = 0
         self._font = ui_font(px, QFont.Weight.DemiBold)
         self._popup: MissedPopup | None = None
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -183,12 +184,11 @@ class MissedPill(QWidget):
         count = len(items)
         self._text = f"{count} to revisit" if count else ""
         self.setAccessibleName(f"{count} points to revisit")
-        self.setAccessibleDescription("; ".join(m.text for m in items[-MAX_POPUP_MISSED:]))
+        self.setAccessibleDescription("; ".join(m.text for m in items))
         self.updateGeometry()
         self.update()
         if self._popup is not None and self._popup.isVisible():
-            self._popup.set_items(items)
-            self._place_popup()
+            self.show_popup()
 
     def set_px(self, px: int) -> None:
         self._font = ui_font(px, QFont.Weight.DemiBold)
@@ -201,35 +201,41 @@ class MissedPill(QWidget):
         metrics = QFontMetricsF(self._font)
         return QSize(round(metrics.horizontalAdvance(self._text) + 22), round(metrics.height() + 8))
 
-    def set_listed_on_card(self, listed: bool) -> None:
-        """Whether the card already lists the points, so hovering needn't cover it."""
-        self._listed_on_card = listed
-        if listed and self._popup is not None:
-            self._popup.hide()
+    def set_listed(self, count: int) -> None:
+        """How many of the newest points the card lists itself, in full."""
+        self._listed = count
+        if self._popup is not None and self._popup.isVisible():
+            self.show_popup()
+
+    def unlisted(self) -> tuple[MissedItem, ...]:
+        """The points hovering should reveal, newest first as on the card."""
+        return tuple(reversed(self._items))[self._listed :]
 
     def enterEvent(self, event: QEnterEvent) -> None:  # noqa: N802 - Qt override
-        if not self._listed_on_card:
-            self.show_popup()
+        self.show_popup()
 
     def leaveEvent(self, event: object) -> None:  # noqa: N802 - Qt override
         if self._popup is not None:
             self._popup.hide()
 
     def show_popup(self) -> None:
-        if not self._items:
+        items = self.unlisted()
+        if not items:
+            if self._popup is not None:
+                self._popup.hide()
             return
         if self._popup is None:
             self._popup = MissedPopup(self._font.pixelSize())
-        self._popup.set_items(self._items)
-        self._place_popup()
-        self._popup.show()
-        float_over_full_screen(self._popup)  # or it would open underneath the overlay
-
-    def _place_popup(self) -> None:
-        if self._popup is None:
-            return
+        popup = self._popup
+        area = (self.screen() or QGuiApplication.primaryScreen()).availableGeometry()
+        popup.set_items(items, "Also to revisit" if self._listed else "To revisit", area.height())
         anchor = self.mapToGlobal(QPoint(self.width(), self.height() + 6))
-        self._popup.move(anchor.x() - self._popup.width() + SHADOW_PX, anchor.y() - SHADOW_PX // 2)
+        lowest = area.bottom() + 1 - popup.height()
+        y = max(area.top(), min(anchor.y() - SHADOW_PX // 2, lowest))
+        popup.move(anchor.x() - popup.width() + SHADOW_PX, y)
+        if not popup.isVisible():
+            popup.show()
+            float_over_full_screen(popup)  # or it would open underneath the overlay
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Qt override
         if not self._text:
@@ -258,29 +264,41 @@ class MissedPopup(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self._px = px
+        self._content: tuple[tuple[MissedItem, ...], str, int] | None = None
         self._layout = QVBoxLayout(self)
         m = SHADOW_PX // 2
         self._layout.setContentsMargins(m + SPACE.lg, m + SPACE.md, m + SPACE.lg, m + SPACE.md)
         self._layout.setSpacing(SPACE.sm)
         self.setFixedWidth(self.WIDTH)
 
-    def set_items(self, items: Sequence[MissedItem]) -> None:
+    def set_items(self, items: Sequence[MissedItem], title: str, max_height: int) -> None:
+        """List ``items`` in order, as many as fit in ``max_height``."""
+        content = (tuple(items), title, max_height)
+        if content == self._content:
+            return
+        self._content = content
+        shown = len(items)
+        self._fill(items, shown, title)
+        while self.height() > max_height and shown > 1:
+            shown -= 1
+            self._fill(items, shown, title)
+
+    def _fill(self, items: Sequence[MissedItem], shown: int, title: str) -> None:
         while self._layout.count():
             item = self._layout.takeAt(0)
             widget = item.widget() if item is not None else None
             if widget is not None:
                 widget.hide()
                 widget.deleteLater()
-        title = _Text(OVERLAY.attention, self._px, QFont.Weight.DemiBold)
-        title.setText("To revisit")
-        self._layout.addWidget(title)
-        shown = list(items)[-MAX_POPUP_MISSED:]
-        for missed in shown:
+        heading = _Text(OVERLAY.attention, self._px, QFont.Weight.DemiBold)
+        heading.setText(title)
+        self._layout.addWidget(heading)
+        for missed in items[:shown]:
             row = _Text(OVERLAY.text, self._px + 1)
             row.setWordWrap(True)
             row.setText(f"Slide {missed.slide_number}  ·  {missed.text}")
             self._layout.addWidget(row)
-        hidden = len(items) - len(shown)
+        hidden = len(items) - shown
         if hidden > 0:
             more = _Text(OVERLAY.text_muted, self._px)
             more.setText(f"and {hidden} more in your report")
@@ -839,8 +857,8 @@ class OverlayWindow(QWidget):
 
         The card grows for the panel, but only as far as the screen allows, so
         rows must give way rather than draw over each other: first the "Heard" line, then the next
-        point, then the panel narrows to one row per line and finally to a
-        single line. The current point shrinks its font down to its minimum; in
+        point, then the panel narrows to one row per line and drops lines from the
+        end until one is left. The current point shrinks its font down to its minimum; in
         the smallest overlay a fresh summary takes its place until it fades,
         while the list of points to revisit gives way to it (the pill still
         counts them).
@@ -861,8 +879,10 @@ class OverlayWindow(QWidget):
         ]
         if ghost:
             steps += [
-                lambda: self._narrow_ghost(width, self._ghost.line_count),
-                lambda: self._narrow_ghost(width, 1),
+                *(
+                    partial(self._narrow_ghost, width, lines)
+                    for lines in range(self._ghost.line_count, 0, -1)
+                ),
                 lambda: (
                     self._current.setVisible(False)
                     if self._panel == "summary"
@@ -873,11 +893,12 @@ class OverlayWindow(QWidget):
             if self._rows_fit():
                 break
             step()
-        self._missed_pill.set_listed_on_card(
+        listed = (
             self._panel == "revisit"
             and not self._ghost.isHidden()
             and self._ghost.max_lines is None
         )
+        self._missed_pill.set_listed(REVISIT_SHOWN if listed else 0)
 
     def _fit_status_row(self) -> None:
         """Drop "Local only", then the slide number, before anything gets clipped.

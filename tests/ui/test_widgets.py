@@ -48,6 +48,7 @@ def test_overlay_missed_pill_lists_points_on_hover(qtbot) -> None:
     qtbot.addWidget(overlay)
     overlay.show()
     overlay.set_state(_state(), 0.0)
+    overlay._missed_pill.set_listed(0)  # as when the card has no room
     overlay._missed_pill.show_popup()
     popup = overlay._missed_pill.popup()
     assert popup is not None
@@ -92,6 +93,45 @@ def test_missed_popup_gives_every_wrapped_point_its_full_height(qtbot) -> None:
         assert len(rows) >= 4
         for row in rows:
             assert row.height() >= row.heightForWidth(row.width()), row.text()
+
+
+def test_hovering_the_pill_lists_the_points_beyond_the_card(qtbot) -> None:
+    from PySide6.QtWidgets import QLabel
+
+    points = tuple(MissedItem(f"p{i}", i, f"Point {i}") for i in range(1, 14))
+    overlay = OverlayWindow(OverlayOptions(rehearsal=False, reduced_motion=True))
+    qtbot.addWidget(overlay)
+    overlay.place(None, None)
+    overlay.show()
+    # The offscreen test screen is small: give the card the height it needs.
+    overlay.resize(640, 700)
+    overlay.set_state(_state(missed=points), 0.0)
+    assert overlay._ghost.text().count("Slide ") == 10
+    overlay._missed_pill.enterEvent(None)  # type: ignore[arg-type]
+    popup = overlay._missed_pill.popup()
+    assert popup is not None
+    assert popup.isVisible()
+    texts = [w.text() for w in popup.findChildren(QLabel) if w.isVisible()]
+    assert texts == [
+        "Also to revisit",
+        "Slide 3  ·  Point 3",
+        "Slide 2  ·  Point 2",
+        "Slide 1  ·  Point 1",
+    ]
+    overlay.set_state(_state(missed=points[3:]), 1.0)  # the card now lists them all
+    assert not popup.isVisible()
+
+
+def test_popup_never_outgrows_the_screen(qtbot) -> None:
+    pill = MissedPill(12)
+    qtbot.addWidget(pill)
+    pill.set_items(LONG_POINTS * 8)
+    pill.show_popup()
+    popup = pill.popup()
+    assert popup is not None
+    qtbot.addWidget(popup)
+    assert pill.screen().availableGeometry().contains(popup.geometry().bottomLeft())
+    assert popup.height() <= pill.screen().availableGeometry().height()
 
 
 def test_overlay_compact_and_live_hide_details(qtbot) -> None:

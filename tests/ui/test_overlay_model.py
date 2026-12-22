@@ -95,10 +95,10 @@ def test_error_indicator_clears_when_tracking_continues(deck) -> None:
 
 
 def test_revisit_panel_lists_the_newest_points_first() -> None:
-    missed = tuple(MissedItem(f"p{i}", i, f"Firstly, point number {i}.") for i in range(1, 8))
+    missed = tuple(MissedItem(f"p{i}", i, f"Firstly, point number {i}.") for i in range(1, 13))
     lines, source = revisit_panel(missed)
-    assert lines == tuple(f"Slide {i}  ·  Point number {i}" for i in (7, 6, 5, 4, 3))
-    assert source == "To revisit  ·  7 in all"
+    assert lines == tuple(f"Slide {i}  ·  Point number {i}" for i in range(12, 2, -1))
+    assert source == "To revisit  ·  12 in all"
     assert revisit_panel(missed[:1]) == (("Slide 1  ·  Point number 1",), "To revisit")
 
 

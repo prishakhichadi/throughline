@@ -30,8 +30,10 @@ if TYPE_CHECKING:
     from throughline.domain.model import Deck
 
 GHOST_VISIBLE_S: Final = 25.0
-REVISIT_SHOWN: Final = 5
-"""Missed points listed on the overlay itself; the rest are in the pill and the report."""
+REVISIT_SHOWN: Final = 10
+"""Missed points listed on the overlay itself; hovering the pill lists the rest."""
+REVISIT_MAX_WORDS: Final = 30
+"""Generous, because the card grows: only a paragraph-long point is cut."""
 TRANSCRIPT_TAIL_CHARS: Final = 140
 
 
@@ -109,7 +111,9 @@ def revisit_panel(missed: tuple[MissedItem, ...]) -> tuple[tuple[str, ...], str]
     these stay on the overlay until each point is covered.
     """
     shown = tuple(reversed(missed[-REVISIT_SHOWN:]))
-    lines = tuple(f"Slide {m.slide_number}  ·  {compress(m.text)}" for m in shown)
+    lines = tuple(
+        f"Slide {m.slide_number}  ·  {compress(m.text, REVISIT_MAX_WORDS)}" for m in shown
+    )
     source = (
         "To revisit" if len(missed) <= REVISIT_SHOWN else f"To revisit  ·  {len(missed)} in all"
     )
