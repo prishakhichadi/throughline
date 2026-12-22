@@ -269,7 +269,9 @@ class SessionController(QObject):
         self._settings_store.save(self._settings)
         self.settings_changed.emit(self._settings)
         if self._overlay is not None:
-            self._overlay.place(None, overlay.screen, overlay.corner, self._overlay.size())
+            self._overlay.place(
+                None, overlay.screen, overlay.corner, self._overlay.home_geometry().size()
+            )
             self._overlay.show()
 
     def _remember_geometry(self, geometry: QRect, screen: str) -> None:

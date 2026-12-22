@@ -24,13 +24,13 @@ from throughline.domain.events import (
     TrackingStatus,
     TranscriptUpdate,
 )
-from throughline.summary.base import compress
+from throughline.summary.base import ExtractiveSummarizer, compress
 
 if TYPE_CHECKING:
     from throughline.domain.model import Deck
 
 GHOST_VISIBLE_S: Final = 25.0
-REVISIT_SHOWN: Final = 3
+REVISIT_SHOWN: Final = 5
 """Missed points listed on the overlay itself; the rest are in the pill and the report."""
 TRANSCRIPT_TAIL_CHARS: Final = 140
 
@@ -114,6 +114,25 @@ def revisit_panel(missed: tuple[MissedItem, ...]) -> tuple[tuple[str, ...], str]
         "To revisit" if len(missed) <= REVISIT_SHOWN else f"To revisit  ·  {len(missed)} in all"
     )
     return lines, source
+
+
+def panel_content(state: OverlayState, *, summary_active: bool) -> tuple[str, tuple[str, ...], str]:
+    """What the amber panel shows: ("summary" | "revisit" | "", lines, source).
+
+    A local summary only shortens the missed points, so listing the points
+    themselves says more. A cloud summary is reworded: it goes first, followed
+    by the missed points it doesn't cover.
+    """
+    local = state.ghost_provider == ExtractiveSummarizer.name
+    if summary_active and state.ghost_lines and not (local and state.missed):
+        others = tuple(m for m in state.missed if m.point_id not in state.ghost_points)
+        lines, _ = revisit_panel(others)
+        room = max(0, REVISIT_SHOWN - len(state.ghost_lines))
+        return "summary", state.ghost_lines + lines[:room], f"{state.ghost_provider} summary"
+    if state.missed:
+        lines, source = revisit_panel(state.missed)
+        return "revisit", lines, source
+    return "", (), ""
 
 
 def initial_state(deck: Deck) -> OverlayState:

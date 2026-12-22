@@ -1,3 +1,4 @@
+import html
 import itertools
 from pathlib import Path
 
@@ -108,7 +109,8 @@ def test_overlay_ghost_card_shows_and_clears(qtbot) -> None:
     qtbot.addWidget(overlay)
     overlay.show()
     overlay.set_state(
-        _state(ghost_lines=("Mention the cost",), ghost_provider="Local", ghost_until=20.0), 0.0
+        _state(ghost_lines=("Mention the cost",), ghost_provider="Cloud", ghost_until=20.0),
+        0.0,
     )
     assert overlay._ghost.isVisible()
     assert "Mention the cost" in overlay._ghost.text()
@@ -138,13 +140,77 @@ def test_points_to_revisit_return_after_a_summary_fades(qtbot) -> None:
     overlay.resize(640, 240)
     overlay.show()
     overlay.set_state(
-        _state(ghost_lines=("Mention the cost",), ghost_provider="Local", ghost_until=20.0), 0.0
+        _state(ghost_lines=("Mention the cost",), ghost_provider="Cloud", ghost_until=20.0),
+        0.0,
     )
-    assert "Local summary" in overlay._ghost.text()
+    assert "Cloud summary" in overlay._ghost.text()
     overlay._ghost_timer.start(1)  # let the summary's time run out now
     qtbot.waitUntil(lambda: "To revisit" in overlay._ghost.text())
     assert overlay._ghost.isVisible()
     assert "Mention the cost" not in overlay._ghost.text()
+
+
+@pytest.mark.parametrize("rehearsal", [True, False])
+def test_card_grows_to_show_missed_points_in_full(qtbot, rehearsal) -> None:
+    """The list was cut to one shortened row per point, or replaced by a local
+    summary, so reading it meant hovering the pill mid-talk."""
+    overlay = OverlayWindow(OverlayOptions(rehearsal=rehearsal, reduced_motion=True))
+    qtbot.addWidget(overlay)
+    overlay.place(None, None)
+    overlay.show()
+    home = overlay.geometry()
+    overlay.set_state(
+        _state(
+            missed=LONG_POINTS[:4],
+            ghost_lines=("Devil, demons",),
+            ghost_provider="Local",
+            ghost_until=20.0,
+        ),
+        0.0,
+    )
+    qtbot.wait(50)
+    assert overlay._panel == "revisit"
+    assert overlay._ghost.max_lines is None  # wrapped, not cut off
+    for item in LONG_POINTS[:4]:
+        assert item.text.rstrip(".") in html.unescape(overlay._ghost.text())
+    assert overlay._current.isVisible()
+    assert overlay.height() > home.height()
+    assert overlay.geometry().topLeft() == home.topLeft()
+    assert overlay.home_geometry() == home  # what gets saved
+    rows = sorted(_visible_rows(overlay), key=QRect.top)
+    for upper, lower in itertools.pairwise(rows):
+        assert upper.bottom() < lower.top()
+    overlay._missed_pill.enterEvent(None)  # type: ignore[arg-type]
+    assert overlay._missed_pill.popup() is None  # hovering must not cover the list
+    overlay.set_state(_state(missed=()), 1.0)
+    assert overlay.geometry() == home
+
+
+def test_card_at_the_bottom_grows_upwards(qtbot) -> None:
+    overlay = OverlayWindow(OverlayOptions(reduced_motion=True))
+    qtbot.addWidget(overlay)
+    overlay.place(None, None, OverlayCorner.BOTTOM_RIGHT)
+    overlay.show()
+    home = overlay.geometry()
+    overlay.set_state(_state(missed=LONG_POINTS[:3]), 0.0)
+    assert overlay.geometry().bottom() == home.bottom()
+    assert overlay.geometry().top() < home.top()
+    assert overlay.home_geometry() == home
+    overlay.set_state(_state(missed=()), 1.0)
+    assert overlay.geometry() == home
+
+
+def test_pill_still_opens_the_list_when_the_card_has_no_room(qtbot, monkeypatch) -> None:
+    monkeypatch.setattr(OverlayWindow, "_sync_growth", lambda self: None)  # a full screen
+    overlay = OverlayWindow(OverlayOptions(reduced_motion=True))
+    qtbot.addWidget(overlay)
+    overlay.resize(560, 168)
+    overlay.show()
+    overlay.set_state(_state(missed=LONG_POINTS), 0.0)
+    overlay._missed_pill.enterEvent(None)  # type: ignore[arg-type]
+    popup = overlay._missed_pill.popup()
+    assert popup is not None
+    assert popup.isVisible()
 
 
 def test_overlay_options_and_navigation(qtbot) -> None:

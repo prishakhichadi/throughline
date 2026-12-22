@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from throughline.domain.events import (
     EngineState,
     EngineStateChanged,
@@ -16,7 +18,9 @@ from throughline.ui.overlay_model import (
     TRANSCRIPT_TAIL_CHARS,
     Indicator,
     MissedItem,
+    OverlayState,
     initial_state,
+    panel_content,
     reduce,
     revisit_panel,
 )
@@ -91,12 +95,27 @@ def test_error_indicator_clears_when_tracking_continues(deck) -> None:
 
 
 def test_revisit_panel_lists_the_newest_points_first() -> None:
-    missed = tuple(MissedItem(f"p{i}", i, f"Firstly, point number {i}.") for i in range(1, 6))
+    missed = tuple(MissedItem(f"p{i}", i, f"Firstly, point number {i}.") for i in range(1, 8))
     lines, source = revisit_panel(missed)
-    assert lines == (
-        "Slide 5  ·  Point number 5",
-        "Slide 4  ·  Point number 4",
-        "Slide 3  ·  Point number 3",
-    )
-    assert source == "To revisit  ·  5 in all"
+    assert lines == tuple(f"Slide {i}  ·  Point number {i}" for i in (7, 6, 5, 4, 3))
+    assert source == "To revisit  ·  7 in all"
     assert revisit_panel(missed[:1]) == (("Slide 1  ·  Point number 1",), "To revisit")
+
+
+def test_panel_lists_points_unless_a_cloud_summary_is_fresh() -> None:
+    state = OverlayState(
+        missed=(MissedItem("a", 1, "Costs"), MissedItem("b", 2, "Benefits")),
+        ghost_lines=("What it costs",),
+        ghost_provider="Local",
+        ghost_points=frozenset({"a"}),
+    )
+    listed = ("revisit", ("Slide 2  ·  Benefits", "Slide 1  ·  Costs"), "To revisit")
+    assert panel_content(state, summary_active=True) == listed
+    cloud = replace(state, ghost_provider="OpenAI (cloud)")
+    assert panel_content(cloud, summary_active=True) == (
+        "summary",
+        ("What it costs", "Slide 2  ·  Benefits"),
+        "OpenAI (cloud) summary",
+    )
+    assert panel_content(cloud, summary_active=False) == listed
+    assert panel_content(OverlayState(), summary_active=False) == ("", (), "")
