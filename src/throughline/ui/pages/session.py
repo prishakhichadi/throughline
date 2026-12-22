@@ -237,7 +237,17 @@ class LivePage(ScrollPage):
         self.header.set_eyebrow("Rehearsal" if rehearsal else "Live session")
         self.header.set_title(deck_title)
 
+    def set_starting(self) -> None:
+        """The session has begun but the microphone isn't open yet."""
+        self.dot.set_state("idle")
+        self._clear_quiet_warning()
+        self.meter.set_active(False)
+        self.status.setText("Getting ready…")
+        self.hint.setText("Opening the microphone. Wait for “Listening” before you speak.")
+        self.pause.setEnabled(False)
+
     def set_listening(self) -> None:
+        self.pause.setEnabled(True)
         self.dot.set_state("listening")
         self.meter.set_active(True)
         self.status.setText("Listening")

@@ -734,6 +734,21 @@ def test_onboarding_back_label_lines_up_with_the_heading(qtbot, monkeypatch, tmp
     assert back_text_x == heading.mapTo(wizard, QPoint(0, 0)).x()
 
 
+def test_live_page_waits_for_the_microphone_before_saying_listening(qtbot) -> None:
+    """It said "Listening" at once, so on a slow start the first words were lost."""
+    from throughline.settings.model import HotkeySettings
+    from throughline.ui.pages.session import LivePage
+
+    page = LivePage(HotkeySettings())
+    qtbot.addWidget(page)
+    page.set_starting()
+    assert page.status.text() == "Getting ready…"
+    assert not page.pause.isEnabled()
+    page.set_listening()
+    assert page.status.text() == "Listening"
+    assert page.pause.isEnabled()
+
+
 def test_live_page_adds_each_notice_once_below_the_first(qtbot) -> None:
     from throughline.settings.model import HotkeySettings
     from throughline.ui.pages.session import LivePage

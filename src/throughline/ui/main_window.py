@@ -525,8 +525,7 @@ class MainWindow(QMainWindow):
             self._drop_session()
             self._on_prepare_failed_text(exc.user_text())
             return
-        self._live.set_listening()
-        self._live.hint.setText("Start presenting whenever you're ready.")
+        self._live.set_starting()  # the engine says when the microphone is open
         self._live.set_mode(
             rehearsal=self._settings.mode is Mode.REHEARSAL,
             deck_title=self._deck.title if self._deck else "",
