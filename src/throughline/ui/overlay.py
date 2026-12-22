@@ -7,7 +7,8 @@
 * A breathing dot shows Throughline is listening and swells a little with
   your voice. Slide progress sits along the bottom as thin segments.
 * Missed points appear as a small amber pill ("2 to revisit"), never a red
-  flash, and the newest are listed in an amber panel until they are covered,
+  flash, and are listed in an amber panel until they are covered: the five most
+  important when presenting, the ten newest in rehearsal,
   so the presenter never has to touch the laptop to see them. The card grows
   to fit the list and shrinks back afterwards. Hovering the pill lists
   the points the card has no room for. Rehearsal mode also shows the
@@ -46,11 +47,12 @@ from throughline.ui.kit.meters import BreathingDot, rms_to_level
 from throughline.ui.motion import animate_property
 from throughline.ui.overlay_model import (
     GHOST_VISIBLE_S,
-    REVISIT_SHOWN,
     Indicator,
     MissedItem,
     OverlayState,
+    order_missed,
     panel_content,
+    revisit_limit,
 )
 from throughline.ui.platform import float_over_full_screen
 from throughline.ui.tokens import MOTION, OVERLAY, RADIUS, SPACE, TYPE
@@ -202,14 +204,14 @@ class MissedPill(QWidget):
         return QSize(round(metrics.horizontalAdvance(self._text) + 22), round(metrics.height() + 8))
 
     def set_listed(self, count: int) -> None:
-        """How many of the newest points the card lists itself, in full."""
+        """How many points, from the first, the card lists itself, in full."""
         self._listed = count
         if self._popup is not None and self._popup.isVisible():
             self.show_popup()
 
     def unlisted(self) -> tuple[MissedItem, ...]:
-        """The points hovering should reveal, newest first as on the card."""
-        return tuple(reversed(self._items))[self._listed :]
+        """The points hovering should reveal, in the same order as on the card."""
+        return self._items[self._listed :]
 
     def enterEvent(self, event: QEnterEvent) -> None:  # noqa: N802 - Qt override
         self.show_popup()
@@ -768,7 +770,7 @@ class OverlayWindow(QWidget):
         paused = state.indicator is Indicator.PAUSED
         _tinted(self._current, OVERLAY.text_secondary if paused else OVERLAY.text)
         self._next.setText(f"Next  ·  {state.upcoming}" if state.upcoming else "")
-        self._missed_pill.set_items(state.missed)
+        self._missed_pill.set_items(order_missed(state.missed, rehearsal=options.rehearsal))
         self._missed_pill.setVisible(state.missed_count > 0)
         self._progress.set_progress(state.slide_number, state.slide_count, state.script_progress)
 
@@ -824,7 +826,11 @@ class OverlayWindow(QWidget):
     def _sync_panel(self) -> None:
         """Fill the amber panel with the points to revisit, or a fresh cloud summary."""
         state = self._state
-        panel, lines, source = panel_content(state, summary_active=self._ghost_timer.isActive())
+        panel, lines, source = panel_content(
+            state,
+            summary_active=self._ghost_timer.isActive(),
+            rehearsal=self._options.rehearsal,
+        )
         appearing = bool(panel) and not self._panel
         self._panel = panel
         if not panel:
@@ -898,7 +904,9 @@ class OverlayWindow(QWidget):
             and not self._ghost.isHidden()
             and self._ghost.max_lines is None
         )
-        self._missed_pill.set_listed(REVISIT_SHOWN if listed else 0)
+        self._missed_pill.set_listed(
+            revisit_limit(rehearsal=self._options.rehearsal) if listed else 0
+        )
 
     def _fit_status_row(self) -> None:
         """Drop "Local only", then the slide number, before anything gets clipped.

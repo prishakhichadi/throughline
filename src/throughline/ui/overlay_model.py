@@ -31,7 +31,9 @@ if TYPE_CHECKING:
 
 GHOST_VISIBLE_S: Final = 25.0
 REVISIT_SHOWN: Final = 10
-"""Missed points listed on the overlay itself; hovering the pill lists the rest."""
+"""Missed points listed on the overlay in rehearsal; hovering the pill lists the rest."""
+REVISIT_SHOWN_LIVE: Final = 5
+"""Fewer in front of an audience: a glance takes in little, and slides stay visible."""
 REVISIT_MAX_WORDS: Final = 30
 """Generous, because the card grows: only a paragraph-long point is cut."""
 TRANSCRIPT_TAIL_CHARS: Final = 140
@@ -67,6 +69,8 @@ class MissedItem:
     point_id: str
     slide_number: int
     text: str
+    importance: float = 0.0
+    must_say: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,23 +108,38 @@ class OverlayState:
         return bool(self.ghost_lines) and now < self.ghost_until
 
 
-def revisit_panel(missed: tuple[MissedItem, ...]) -> tuple[tuple[str, ...], str]:
-    """Lines and a source label listing the newest missed points, newest first.
+def revisit_limit(*, rehearsal: bool) -> int:
+    return REVISIT_SHOWN if rehearsal else REVISIT_SHOWN_LIVE
+
+
+def order_missed(missed: tuple[MissedItem, ...], *, rehearsal: bool) -> tuple[MissedItem, ...]:
+    """Newest first in rehearsal; most important first (must-say on top) when live."""
+    newest = tuple(reversed(missed))
+    if rehearsal:
+        return newest
+    return tuple(sorted(newest, key=lambda m: (not m.must_say, -m.importance)))
+
+
+def revisit_panel(
+    missed: tuple[MissedItem, ...], *, rehearsal: bool = True
+) -> tuple[tuple[str, ...], str]:
+    """Lines and a source label listing the missed points worth going back to.
 
     The presenter must see what to go back to without touching the laptop, so
     these stay on the overlay until each point is covered.
     """
-    shown = tuple(reversed(missed[-REVISIT_SHOWN:]))
+    limit = revisit_limit(rehearsal=rehearsal)
+    shown = order_missed(missed, rehearsal=rehearsal)[:limit]
     lines = tuple(
         f"Slide {m.slide_number}  ·  {compress(m.text, REVISIT_MAX_WORDS)}" for m in shown
     )
-    source = (
-        "To revisit" if len(missed) <= REVISIT_SHOWN else f"To revisit  ·  {len(missed)} in all"
-    )
+    source = "To revisit" if len(missed) <= limit else f"To revisit  ·  {len(missed)} in all"
     return lines, source
 
 
-def panel_content(state: OverlayState, *, summary_active: bool) -> tuple[str, tuple[str, ...], str]:
+def panel_content(
+    state: OverlayState, *, summary_active: bool, rehearsal: bool = True
+) -> tuple[str, tuple[str, ...], str]:
     """What the amber panel shows: ("summary" | "revisit" | "", lines, source).
 
     A local summary only shortens the missed points, so listing the points
@@ -130,11 +149,11 @@ def panel_content(state: OverlayState, *, summary_active: bool) -> tuple[str, tu
     local = state.ghost_provider == ExtractiveSummarizer.name
     if summary_active and state.ghost_lines and not (local and state.missed):
         others = tuple(m for m in state.missed if m.point_id not in state.ghost_points)
-        lines, _ = revisit_panel(others)
-        room = max(0, REVISIT_SHOWN - len(state.ghost_lines))
+        lines, _ = revisit_panel(others, rehearsal=rehearsal)
+        room = max(0, revisit_limit(rehearsal=rehearsal) - len(state.ghost_lines))
         return "summary", state.ghost_lines + lines[:room], f"{state.ghost_provider} summary"
     if state.missed:
-        lines, source = revisit_panel(state.missed)
+        lines, source = revisit_panel(state.missed, rehearsal=rehearsal)
         return "revisit", lines, source
     return "", (), ""
 
@@ -152,7 +171,9 @@ def reduce(state: OverlayState, event: Event, deck: Deck) -> OverlayState:  # no
         return replace(state, slide_number=event.slide_index + 1)
     if isinstance(event, PointMissed):
         point = deck.point(event.point_id)
-        item = MissedItem(point.id, point.slide_index + 1, point.text)
+        item = MissedItem(
+            point.id, point.slide_index + 1, point.text, point.importance, point.must_say
+        )
         return replace(state, missed=(*state.missed, item))
     if isinstance(event, PointRecovered):
         missed = tuple(m for m in state.missed if m.point_id != event.point_id)

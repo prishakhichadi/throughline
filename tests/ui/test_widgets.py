@@ -99,7 +99,7 @@ def test_hovering_the_pill_lists_the_points_beyond_the_card(qtbot) -> None:
     from PySide6.QtWidgets import QLabel
 
     points = tuple(MissedItem(f"p{i}", i, f"Point {i}") for i in range(1, 14))
-    overlay = OverlayWindow(OverlayOptions(rehearsal=False, reduced_motion=True))
+    overlay = OverlayWindow(OverlayOptions(rehearsal=True, reduced_motion=True))
     qtbot.addWidget(overlay)
     overlay.place(None, None)
     overlay.show()
@@ -120,6 +120,27 @@ def test_hovering_the_pill_lists_the_points_beyond_the_card(qtbot) -> None:
     ]
     overlay.set_state(_state(missed=points[3:]), 1.0)  # the card now lists them all
     assert not popup.isVisible()
+
+
+def test_presenting_lists_the_five_most_important_points(qtbot) -> None:
+    """Ten points are too many to take in mid-talk, and a minor recent one could
+    push a must-say point off the card."""
+    points = (
+        MissedItem("must", 1, "Must say", 0.4, must_say=True),
+        MissedItem("key", 1, "Key", 0.9),
+        *(MissedItem(f"p{i}", 2, f"Minor {i}", 0.5) for i in range(1, 6)),
+    )
+    overlay = OverlayWindow(OverlayOptions(rehearsal=False, reduced_motion=True))
+    qtbot.addWidget(overlay)
+    overlay.place(None, None)
+    overlay.show()
+    overlay.resize(640, 700)  # the offscreen test screen is small
+    overlay.set_state(_state(missed=points), 0.0)
+    text = overlay._ghost.text()
+    order = [text.index(t) for t in ("Must say", "Key", "Minor 5", "Minor 4", "Minor 3")]
+    assert order == sorted(order)
+    assert text.count("Slide ") == 5
+    assert [m.text for m in overlay._missed_pill.unlisted()] == ["Minor 2", "Minor 1"]
 
 
 def test_popup_never_outgrows_the_screen(qtbot) -> None:

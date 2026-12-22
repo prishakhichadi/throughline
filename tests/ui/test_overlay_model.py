@@ -119,3 +119,10 @@ def test_panel_lists_points_unless_a_cloud_summary_is_fresh() -> None:
     )
     assert panel_content(cloud, summary_active=False) == listed
     assert panel_content(OverlayState(), summary_active=False) == ("", (), "")
+
+
+def test_a_missed_point_keeps_its_importance(deck) -> None:
+    point = replace(deck.points[0], importance=0.9, must_say=True)
+    changed = replace(deck, points=(point, *deck.points[1:]))
+    state = reduce(initial_state(changed), PointMissed(1.0, point.id), changed)
+    assert (state.missed[0].importance, state.missed[0].must_say) == (0.9, True)
