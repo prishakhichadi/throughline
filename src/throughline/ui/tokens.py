@@ -134,7 +134,7 @@ class TypeScale:
     title: int = 22
     display: int = 40
     display_large: int = 64
-    overlay_current: int = 34
+    overlay_current: int = 31
     overlay_current_min: int = 16
     overlay_next: int = 16
     overlay_meta: int = 12
