@@ -184,6 +184,7 @@ class MissedPill(QWidget):
         self.update()
         if self._popup is not None and self._popup.isVisible():
             self._popup.set_items(items)
+            self._place_popup()
 
     def set_px(self, px: int) -> None:
         self._font = ui_font(px, QFont.Weight.DemiBold)
@@ -209,11 +210,15 @@ class MissedPill(QWidget):
         if self._popup is None:
             self._popup = MissedPopup(self._font.pixelSize())
         self._popup.set_items(self._items)
-        self._popup.adjustSize()
-        anchor = self.mapToGlobal(QPoint(self.width(), self.height() + 6))
-        self._popup.move(anchor.x() - self._popup.width() + SHADOW_PX, anchor.y() - SHADOW_PX // 2)
+        self._place_popup()
         self._popup.show()
         float_over_full_screen(self._popup)  # or it would open underneath the overlay
+
+    def _place_popup(self) -> None:
+        if self._popup is None:
+            return
+        anchor = self.mapToGlobal(QPoint(self.width(), self.height() + 6))
+        self._popup.move(anchor.x() - self._popup.width() + SHADOW_PX, anchor.y() - SHADOW_PX // 2)
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Qt override
         if not self._text:
@@ -269,6 +274,21 @@ class MissedPopup(QWidget):
             more = _Text(OVERLAY.text_muted, self._px)
             more.setText(f"and {hidden} more in your report")
             self._layout.addWidget(more)
+        self._fit_height()
+
+    def _fit_height(self) -> None:
+        """Tall enough for every wrapped row.
+
+        A layout ignores rows that aren't shown yet, and the window's size hint
+        doesn't know how far text wraps, so either would squash the rows.
+        """
+        for i in range(self._layout.count()):
+            item = self._layout.itemAt(i)
+            row = item.widget() if item is not None else None
+            if row is not None:
+                row.show()
+        self._layout.invalidate()
+        self.setFixedHeight(self._layout.totalHeightForWidth(self.WIDTH))
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Qt override
         painter = QPainter(self)

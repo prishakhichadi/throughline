@@ -8,7 +8,7 @@ from throughline.paths import AppPaths
 from throughline.settings.model import OverlayCorner, OverlaySettings, Settings, SummaryProvider
 from throughline.settings.store import SettingsStore
 from throughline.ui.components import FitLabel
-from throughline.ui.overlay import SHADOW_PX, OverlayOptions, OverlayWindow
+from throughline.ui.overlay import SHADOW_PX, MissedPill, OverlayOptions, OverlayWindow
 from throughline.ui.overlay_model import Indicator, MissedItem, OverlayState
 from throughline.ui.tokens import SPACE
 
@@ -55,6 +55,42 @@ def test_overlay_missed_pill_lists_points_on_hover(qtbot) -> None:
     assert any("Cities are hotter" in t for t in texts)
     overlay.hide()
     assert not popup.isVisible()
+
+
+LONG_POINTS = tuple(
+    MissedItem(f"p{i}", 1 + i // 3, text)
+    for i, text in enumerate(
+        (
+            "Rejected by the ego because they do not fit the persona",
+            "Devil, demons, monsters and the enemy.",
+            "Unacceptable qualities of one's own personality are attributed to others.",
+            "Strong irritation towards someone often points to our own shadow.",
+            "A student who calls everyone a show-off may be denying his need for recognition.",
+            "Leaders blame one group for the troubles of a whole country.",
+            "Prejudice grows from what we refuse to see in ourselves.",
+        )
+    )
+)
+
+
+def test_missed_popup_gives_every_wrapped_point_its_full_height(qtbot) -> None:
+    """Long points were squashed over each other, worst when the list grew while open."""
+    from PySide6.QtWidgets import QLabel
+
+    pill = MissedPill(12)
+    qtbot.addWidget(pill)
+    pill.set_items(LONG_POINTS[:3])
+    pill.show_popup()
+    popup = pill.popup()
+    assert popup is not None
+    qtbot.addWidget(popup)
+    for items in (LONG_POINTS[:3], LONG_POINTS):
+        pill.set_items(items)
+        qtbot.wait(50)
+        rows = [w for w in popup.findChildren(QLabel) if w.isVisible()]
+        assert len(rows) >= 4
+        for row in rows:
+            assert row.height() >= row.heightForWidth(row.width()), row.text()
 
 
 def test_overlay_compact_and_live_hide_details(qtbot) -> None:
