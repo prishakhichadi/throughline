@@ -60,6 +60,11 @@ def _prepare_on_macos() -> bool:
     def cached_layout() -> Iterator[Any]:
         yield layout
 
+    # pynput's listeners ask for this too, from their own threads, and pyobjc can't
+    # resolve a function twice at once: the loser gets a KeyError. Asking here first
+    # leaves it cached on the module before any of them starts.
+    _accessibility_trusted()
+
     # Re-read on every call, so a layout switched between sessions is picked up.
     keyboard.keycode_context = cached_layout
     return True

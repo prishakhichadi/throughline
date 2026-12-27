@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QObject, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QGuiApplication
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
 
 from throughline import __version__
 from throughline.branding import APP_ID, APP_NAME, ORGANIZATION
@@ -92,8 +92,7 @@ def run(paths: AppPaths, argv: list[str]) -> int:
             telemetry.track("onboarding_completed")
 
     window = MainWindow(settings, store, paths, reduced_motion=reduced_motion)
-    window.resize(1180, 780)
-    window.show()
+    show_main_window(window)
     if open_sample:
         window.open_deck(sample_deck_path())
     if settings.privacy.crash_reports:
@@ -103,6 +102,26 @@ def run(paths: AppPaths, argv: list[str]) -> int:
         notifier.found.connect(lambda release: _show_update(release, window))
         _check_updates_in_background(notifier)
     return app.exec()
+
+
+def show_main_window(window: QWidget) -> None:
+    """Open the main window filling the screen, as a presenter's workspace.
+
+    A fixed 1180 x 780 window looked small and oddly placed on most screens.
+    Maximised (not full screen) keeps the menu bar and Dock, so the overlay and
+    the slideshow can still sit beside it. The normal size it restores to is
+    most of the screen, centred.
+    """
+    screen = window.screen() or QGuiApplication.primaryScreen()
+    area = screen.availableGeometry()
+    width, height = round(area.width() * 0.85), round(area.height() * 0.85)
+    window.setGeometry(
+        area.x() + (area.width() - width) // 2,
+        area.y() + (area.height() - height) // 2,
+        width,
+        height,
+    )
+    window.showMaximized()
 
 
 def _bring_forward() -> None:
@@ -134,8 +153,6 @@ def _check_updates_in_background(notifier: _UpdateNotifier) -> None:
 
 
 def _show_update(release: Release, parent: object) -> None:
-    from PySide6.QtWidgets import QWidget
-
     from throughline.ui.kit.feedback import Dialog
 
     wanted = Dialog.confirm(

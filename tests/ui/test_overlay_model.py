@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from throughline.domain.events import (
     EngineState,
     EngineStateChanged,
@@ -15,8 +17,12 @@ from throughline.ui.overlay_model import (
     GHOST_VISIBLE_S,
     TRANSCRIPT_TAIL_CHARS,
     Indicator,
+    MissedItem,
+    OverlayState,
     initial_state,
+    panel_content,
     reduce,
+    revisit_panel,
 )
 
 
@@ -86,3 +92,37 @@ def test_error_indicator_clears_when_tracking_continues(deck) -> None:
         state, PositionChanged(2.0, point.id, 0, TrackingStatus.ON_SCRIPT, 0.8, None), deck
     )
     assert state.indicator is Indicator.LISTENING
+
+
+def test_revisit_panel_lists_the_newest_points_first() -> None:
+    missed = tuple(MissedItem(f"p{i}", i, f"Firstly, point number {i}.") for i in range(1, 13))
+    lines, source = revisit_panel(missed)
+    assert lines == tuple(f"Slide {i}  ·  Point number {i}" for i in range(12, 2, -1))
+    assert source == "To revisit  ·  12 in all"
+    assert revisit_panel(missed[:1]) == (("Slide 1  ·  Point number 1",), "To revisit")
+
+
+def test_panel_lists_points_unless_a_cloud_summary_is_fresh() -> None:
+    state = OverlayState(
+        missed=(MissedItem("a", 1, "Costs"), MissedItem("b", 2, "Benefits")),
+        ghost_lines=("What it costs",),
+        ghost_provider="Local",
+        ghost_points=frozenset({"a"}),
+    )
+    listed = ("revisit", ("Slide 2  ·  Benefits", "Slide 1  ·  Costs"), "To revisit")
+    assert panel_content(state, summary_active=True) == listed
+    cloud = replace(state, ghost_provider="OpenAI (cloud)")
+    assert panel_content(cloud, summary_active=True) == (
+        "summary",
+        ("What it costs", "Slide 2  ·  Benefits"),
+        "OpenAI (cloud) summary",
+    )
+    assert panel_content(cloud, summary_active=False) == listed
+    assert panel_content(OverlayState(), summary_active=False) == ("", (), "")
+
+
+def test_a_missed_point_keeps_its_importance(deck) -> None:
+    point = replace(deck.points[0], importance=0.9, must_say=True)
+    changed = replace(deck, points=(point, *deck.points[1:]))
+    state = reduce(initial_state(changed), PointMissed(1.0, point.id), changed)
+    assert (state.missed[0].importance, state.missed[0].must_say) == (0.9, True)

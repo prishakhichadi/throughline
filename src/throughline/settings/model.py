@@ -78,7 +78,8 @@ class TrackingSettings(_Section):
 
 
 class OverlaySettings(_Section):
-    corner: OverlayCorner = OverlayCorner.TOP_CENTER
+    corner: OverlayCorner = OverlayCorner.TOP_RIGHT
+    """Where a new or reset overlay goes, until the presenter drags it."""
     x: int | None = None
     y: int | None = None
     width: Annotated[int, Field(ge=280, le=2400)] = 560

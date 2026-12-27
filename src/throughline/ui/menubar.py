@@ -58,6 +58,7 @@ MENUS: dict[str, tuple[Item, ...]] = {
         Item("", ("Start rehearsal", "Start presenting"), "Ctrl+Return"),
         Item("Pause or Resume Listening", ("Pause or resume listening",)),
         Item("Show or Hide Overlay", ("Show or hide the overlay",)),
+        Item("Reset Overlay Position", ("Reset overlay position",)),
         SEPARATOR,
         Item("Finish and See Report", ("Finish and see report",)),
     ),

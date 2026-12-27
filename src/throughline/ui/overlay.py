@@ -7,9 +7,15 @@
 * A breathing dot shows Throughline is listening and swells a little with
   your voice. Slide progress sits along the bottom as thin segments.
 * Missed points appear as a small amber pill ("2 to revisit"), never a red
-  flash. Hovering it lists them. Rehearsal mode also shows the transcript.
-* A ghost recovery card fades in for skipped sections and clears itself when
-  the presenter covers the points or after ~25 s.
+  flash, and are listed in an amber panel until they are covered: the five most
+  important when presenting, the ten newest in rehearsal,
+  so the presenter never has to touch the laptop to see them. The card grows
+  to fit the list and shrinks back afterwards. Hovering the pill lists
+  the points the card has no room for. Rehearsal mode also shows the
+  transcript.
+* For a skipped section a cloud summary leads the panel for ~25 s, or until
+  the presenter covers the points. A local summary only repeats the points, so
+  the list stays instead.
 * Drag to move, corner grip (shown on hover) to resize, snaps to screen edges,
   remembers its place. Double-click toggles compact. Click-through mode lets
   clicks fall through to the slides.
@@ -19,6 +25,7 @@ from __future__ import annotations
 
 import html
 from dataclasses import dataclass, replace
+from functools import partial
 from typing import TYPE_CHECKING, Final
 
 from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal
@@ -33,11 +40,21 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from throughline.settings.model import OverlayCorner
 from throughline.ui.assets import ui_font
 from throughline.ui.components import FitLabel
 from throughline.ui.kit.meters import BreathingDot, rms_to_level
 from throughline.ui.motion import animate_property
-from throughline.ui.overlay_model import GHOST_VISIBLE_S, Indicator, MissedItem, OverlayState
+from throughline.ui.overlay_model import (
+    GHOST_VISIBLE_S,
+    Indicator,
+    MissedItem,
+    OverlayState,
+    order_missed,
+    panel_content,
+    revisit_limit,
+)
+from throughline.ui.platform import float_over_full_screen
 from throughline.ui.tokens import MOTION, OVERLAY, RADIUS, SPACE, TYPE
 
 if TYPE_CHECKING:
@@ -46,10 +63,10 @@ if TYPE_CHECKING:
     from PySide6.QtGui import QEnterEvent, QKeyEvent, QMouseEvent, QPaintEvent
 
 SNAP_DISTANCE_PX: Final = 24
+DEFAULT_SIZE: Final = QSize(640, 240)
 RESIZE_SETTLE_MS: Final = 400
 SHADOW_PX: Final = 18
 """Transparent margin around the card where its shadow is drawn."""
-MAX_POPUP_MISSED: Final = 5
 MIN_CARD_ALPHA: Final = 0.7
 """Even at the lowest opacity setting the card stays dark enough to read text on."""
 MAX_SEGMENTS: Final = 24
@@ -146,12 +163,13 @@ class ElidedText(QLabel):
 
 
 class MissedPill(QWidget):
-    """Amber "N to revisit" pill. Hovering it lists the missed points."""
+    """Amber "N to revisit" pill. Hovering it lists the points the card doesn't."""
 
     def __init__(self, px: int, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._text = ""
         self._items: tuple[MissedItem, ...] = ()
+        self._listed = 0
         self._font = ui_font(px, QFont.Weight.DemiBold)
         self._popup: MissedPopup | None = None
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -168,11 +186,11 @@ class MissedPill(QWidget):
         count = len(items)
         self._text = f"{count} to revisit" if count else ""
         self.setAccessibleName(f"{count} points to revisit")
-        self.setAccessibleDescription("; ".join(m.text for m in items[-MAX_POPUP_MISSED:]))
+        self.setAccessibleDescription("; ".join(m.text for m in items))
         self.updateGeometry()
         self.update()
         if self._popup is not None and self._popup.isVisible():
-            self._popup.set_items(items)
+            self.show_popup()
 
     def set_px(self, px: int) -> None:
         self._font = ui_font(px, QFont.Weight.DemiBold)
@@ -185,6 +203,16 @@ class MissedPill(QWidget):
         metrics = QFontMetricsF(self._font)
         return QSize(round(metrics.horizontalAdvance(self._text) + 22), round(metrics.height() + 8))
 
+    def set_listed(self, count: int) -> None:
+        """How many points, from the first, the card lists itself, in full."""
+        self._listed = count
+        if self._popup is not None and self._popup.isVisible():
+            self.show_popup()
+
+    def unlisted(self) -> tuple[MissedItem, ...]:
+        """The points hovering should reveal, in the same order as on the card."""
+        return self._items[self._listed :]
+
     def enterEvent(self, event: QEnterEvent) -> None:  # noqa: N802 - Qt override
         self.show_popup()
 
@@ -193,15 +221,23 @@ class MissedPill(QWidget):
             self._popup.hide()
 
     def show_popup(self) -> None:
-        if not self._items:
+        items = self.unlisted()
+        if not items:
+            if self._popup is not None:
+                self._popup.hide()
             return
         if self._popup is None:
             self._popup = MissedPopup(self._font.pixelSize())
-        self._popup.set_items(self._items)
-        self._popup.adjustSize()
+        popup = self._popup
+        area = (self.screen() or QGuiApplication.primaryScreen()).availableGeometry()
+        popup.set_items(items, "Also to revisit" if self._listed else "To revisit", area.height())
         anchor = self.mapToGlobal(QPoint(self.width(), self.height() + 6))
-        self._popup.move(anchor.x() - self._popup.width() + SHADOW_PX, anchor.y() - SHADOW_PX // 2)
-        self._popup.show()
+        lowest = area.bottom() + 1 - popup.height()
+        y = max(area.top(), min(anchor.y() - SHADOW_PX // 2, lowest))
+        popup.move(anchor.x() - popup.width() + SHADOW_PX, y)
+        if not popup.isVisible():
+            popup.show()
+            float_over_full_screen(popup)  # or it would open underneath the overlay
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Qt override
         if not self._text:
@@ -230,33 +266,60 @@ class MissedPopup(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self._px = px
+        self._content: tuple[tuple[MissedItem, ...], str, int] | None = None
         self._layout = QVBoxLayout(self)
         m = SHADOW_PX // 2
         self._layout.setContentsMargins(m + SPACE.lg, m + SPACE.md, m + SPACE.lg, m + SPACE.md)
         self._layout.setSpacing(SPACE.sm)
         self.setFixedWidth(self.WIDTH)
 
-    def set_items(self, items: Sequence[MissedItem]) -> None:
+    def set_items(self, items: Sequence[MissedItem], title: str, max_height: int) -> None:
+        """List ``items`` in order, as many as fit in ``max_height``."""
+        content = (tuple(items), title, max_height)
+        if content == self._content:
+            return
+        self._content = content
+        shown = len(items)
+        self._fill(items, shown, title)
+        while self.height() > max_height and shown > 1:
+            shown -= 1
+            self._fill(items, shown, title)
+
+    def _fill(self, items: Sequence[MissedItem], shown: int, title: str) -> None:
         while self._layout.count():
             item = self._layout.takeAt(0)
             widget = item.widget() if item is not None else None
             if widget is not None:
                 widget.hide()
                 widget.deleteLater()
-        title = _Text(OVERLAY.attention, self._px, QFont.Weight.DemiBold)
-        title.setText("To revisit")
-        self._layout.addWidget(title)
-        shown = list(items)[-MAX_POPUP_MISSED:]
-        for missed in shown:
+        heading = _Text(OVERLAY.attention, self._px, QFont.Weight.DemiBold)
+        heading.setText(title)
+        self._layout.addWidget(heading)
+        for missed in items[:shown]:
             row = _Text(OVERLAY.text, self._px + 1)
             row.setWordWrap(True)
             row.setText(f"Slide {missed.slide_number}  ·  {missed.text}")
             self._layout.addWidget(row)
-        hidden = len(items) - len(shown)
+        hidden = len(items) - shown
         if hidden > 0:
             more = _Text(OVERLAY.text_muted, self._px)
             more.setText(f"and {hidden} more in your report")
             self._layout.addWidget(more)
+        self._fit_height()
+
+    def _fit_height(self) -> None:
+        """Tall enough for every wrapped row.
+
+        A layout ignores rows that aren't shown yet, and the window's size hint
+        doesn't know how far text wraps, so either would squash the rows.
+        """
+        for i in range(self._layout.count()):
+            item = self._layout.itemAt(i)
+            row = item.widget() if item is not None else None
+            if row is not None:
+                row.show()
+        self._layout.invalidate()
+        self.setFixedHeight(self._layout.totalHeightForWidth(self.WIDTH))
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Qt override
         painter = QPainter(self)
@@ -361,7 +424,14 @@ class GhostCard(QWidget):
             ]
         else:
             rows = [f"↩ {line}" for line in shown]
-        self.body.setText("<br>".join(html.escape(row) for row in rows))
+        if compact:
+            self.body.setText("<br>".join(html.escape(row) for row in rows))
+        else:
+            # Wrapped text lines up after the arrow, with a gap between points, so
+            # each point reads as one item at a glance.
+            indent = self.body.fontMetrics().horizontalAdvance("↩ ")
+            style = f"margin: 0 0 {SPACE.xs}px {indent}px; text-indent: -{indent}px"
+            self.body.setText("".join(f'<p style="{style}">{html.escape(row)}</p>' for row in rows))
         hidden = len(self._lines) - len(shown)
         self.source.setText(f"{self._source}  ·  {hidden} more" if hidden else self._source)
 
@@ -437,7 +507,7 @@ class OverlayWindow(QWidget):
     """Frameless, always-on-top, translucent overlay window."""
 
     geometry_committed = Signal(QRect, str)
-    """Emitted after the user finishes moving or resizing: (geometry, screen name)."""
+    """Emitted after the user finishes moving or resizing: (home geometry, screen name)."""
     navigate = Signal(int)
     """+1 / -1 from the overlay's own keyboard shortcuts (when it has focus)."""
 
@@ -450,14 +520,22 @@ class OverlayWindow(QWidget):
         self.setAccessibleName("Presentation overlay")
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        # macOS hides tool windows when their app isn't in front, which is the whole
+        # time the presenter's slides are.
+        self.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
         self._apply_flags()
         self.setMinimumSize(300 + 2 * SHADOW_PX, 104 + 2 * SHADOW_PX)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self._build()
         self._ghost_timer = QTimer(self)
         self._ghost_timer.setSingleShot(True)
-        self._ghost_timer.timeout.connect(self._hide_ghost)
+        self._ghost_timer.timeout.connect(self._render)
+        self._panel = ""
+        """What the amber panel shows: "summary", "revisit" or "" (hidden)."""
+        self._growth = 0
+        """Height added to the presenter's own size to make room for the panel."""
+        self._grows_up = False
+        self._build()
         self._resize_commit = QTimer(self)
         self._resize_commit.setSingleShot(True)
         self._resize_commit.setInterval(RESIZE_SETTLE_MS)
@@ -611,16 +689,16 @@ class OverlayWindow(QWidget):
         return QRectF(self.rect()).adjusted(SHADOW_PX, SHADOW_PX, -SHADOW_PX, -SHADOW_PX)
 
     def set_state(self, state: OverlayState, now: float) -> None:
-        ghost_was_visible = self._ghost.isVisible()
-        previous = self._state.current
+        previous = self._state
         self._state = state
+        if state.ghost_visible(now) and state.ghost_until != previous.ghost_until:
+            seconds = min(state.ghost_until - now, GHOST_VISIBLE_S)
+            self._ghost_timer.start(max(1, int(seconds * 1000)))
+        elif not state.ghost_lines:
+            self._ghost_timer.stop()
         self._render()
-        if state.current and state.current != previous:
+        if state.current and state.current != previous.current:
             self._ease_in_current()
-        if state.ghost_visible(now) and not ghost_was_visible:
-            self._show_ghost(state.ghost_until - now)
-        elif not state.ghost_lines and ghost_was_visible:
-            self._hide_ghost()
 
     def set_level(self, rms: float) -> None:
         """Microphone level, so the listening dot breathes with the speaker's voice."""
@@ -641,20 +719,44 @@ class OverlayWindow(QWidget):
         self._render()
         self.update()
 
-    def place(self, geometry: QRect | None, screen_name: str | None) -> None:
-        """Restore a saved geometry, or default to the top centre of a screen."""
+    def place(
+        self,
+        geometry: QRect | None,
+        screen_name: str | None,
+        corner: OverlayCorner = OverlayCorner.TOP_RIGHT,
+        size: QSize | None = None,
+    ) -> None:
+        """Restore a saved geometry, or tuck the card into a corner of a screen.
+
+        A corner keeps the overlay off the middle of the slides and the app's own
+        window; the card sits a small margin in from the screen edges. ``size``
+        is used when there is no saved geometry (or it is off every screen).
+        """
         screen = next(
             (s for s in QGuiApplication.screens() if s.name() == screen_name),
             QGuiApplication.primaryScreen(),
         )
-        if geometry is not None and screen.availableGeometry().intersects(geometry):
-            self.setGeometry(geometry)
-            return
         area = screen.availableGeometry()
-        width = min(geometry.width() if geometry else 640, area.width())
-        height = geometry.height() if geometry else 240
-        top = area.top() + max(0, SPACE.lg - SHADOW_PX)
-        self.setGeometry(area.center().x() - width // 2, top, width, height)
+        self._growth = 0  # what follows is the presenter's size; the panel adds to it
+        if geometry is not None and area.intersects(geometry):
+            self.setGeometry(geometry)
+            self._render()
+            return
+        size = geometry.size() if geometry is not None else size or DEFAULT_SIZE
+        width, height = min(size.width(), area.width()), min(size.height(), area.height())
+        # The window (shadow margin included) stays on screen: macOS pushes windows
+        # back below the menu bar anyway.
+        inset = max(0, SPACE.lg - SHADOW_PX)
+        name = corner.value
+        if name.endswith("left"):
+            x = area.left() + inset
+        elif name.endswith("right"):
+            x = area.left() + area.width() - width - inset
+        else:
+            x = area.center().x() - width // 2
+        y = area.top() + inset if name.startswith("top") else area.bottom() + 1 - height - inset
+        self.setGeometry(x, y, width, height)
+        self._render()
 
     # ------------------------------------------------------------------ rendering
 
@@ -668,7 +770,7 @@ class OverlayWindow(QWidget):
         paused = state.indicator is Indicator.PAUSED
         _tinted(self._current, OVERLAY.text_secondary if paused else OVERLAY.text)
         self._next.setText(f"Next  ·  {state.upcoming}" if state.upcoming else "")
-        self._missed_pill.set_items(state.missed)
+        self._missed_pill.set_items(order_missed(state.missed, rehearsal=options.rehearsal))
         self._missed_pill.setVisible(state.missed_count > 0)
         self._progress.set_progress(state.slide_number, state.slide_count, state.script_progress)
 
@@ -678,9 +780,72 @@ class OverlayWindow(QWidget):
         elif not options.compact and options.rehearsal and state.transcript:
             detail = f"Heard: “…{state.transcript.strip()}”"
         self._details.setText(detail)
-        if state.ghost_lines:
-            self._ghost.set_content(state.ghost_lines, f"{state.ghost_provider} summary")
+        self._sync_panel()
+        self._sync_growth()
         self._fit_rows()
+
+    def home_geometry(self) -> QRect:
+        """The presenter's own size and place, without the room added for the panel."""
+        home = self.geometry()
+        height = max(self.minimumHeight(), home.height() - self._growth)
+        if self._grows_up:
+            home.setTop(home.bottom() + 1 - height)
+        else:
+            home.setHeight(height)
+        return home
+
+    def _sync_growth(self) -> None:
+        """Grow the card by the panel's height, away from the nearest screen edge.
+
+        The points to revisit must be readable without hovering or resizing, and
+        the rest of the card stays as it was. It never grows off the screen.
+        """
+        if self._drag_offset is not None:
+            return  # don't change size under the presenter's hand
+        home = self.home_geometry()
+        area = (self.screen() or QGuiApplication.primaryScreen()).availableGeometry()
+        if not self._growth:
+            self._grows_up = home.center().y() > area.center().y()
+        growth = 0
+        if self._panel:
+            layout = self.layout()
+            spacing = layout.spacing() if layout is not None else 0
+            self._ghost.set_max_lines(None)
+            wanted = self._ghost.height_for(self._row_width()) + spacing
+            room = home.top() - area.top() if self._grows_up else area.bottom() - home.bottom()
+            growth = max(0, min(wanted, room))
+        self._growth = growth
+        up, down = (growth, 0) if self._grows_up else (0, growth)
+        target = home.adjusted(0, -up, 0, down)
+        if target != self.geometry():
+            self.setGeometry(target)
+
+    def _row_width(self) -> int:
+        return max(1, round(self.card_rect().width()) - 2 * SPACE.xl)
+
+    def _sync_panel(self) -> None:
+        """Fill the amber panel with the points to revisit, or a fresh cloud summary."""
+        state = self._state
+        panel, lines, source = panel_content(
+            state,
+            summary_active=self._ghost_timer.isActive(),
+            rehearsal=self._options.rehearsal,
+        )
+        appearing = bool(panel) and not self._panel
+        self._panel = panel
+        if not panel:
+            self._ghost.setVisible(False)
+            return
+        self._ghost.set_content(lines, source)
+        self._ghost.setVisible(True)
+        if appearing:
+            self._fade_in_panel()
+
+    def _fade_in_panel(self) -> None:
+        if self._options.reduced_motion or not self.isVisible():
+            self._ghost_effect.setOpacity(1.0)
+            return
+        animate_property(self._ghost_effect, b"opacity", 1.0, MOTION.slow, start=0.0)
 
     def _ease_in_current(self) -> None:
         """Set new text at once, then let it rise from soft to full strength."""
@@ -696,18 +861,21 @@ class OverlayWindow(QWidget):
     def _fit_rows(self) -> None:
         """Show every row that fits the card, dropping the least useful first.
 
-        The card keeps the size the presenter gave it, so rows must give way
-        rather than draw over each other: first the "Heard" line, then the next
-        point, then the summary narrows to one row per line and finally to a
-        single line. The current point shrinks its font down to its minimum; in
-        the smallest overlay the summary takes its place until it fades.
+        The card grows for the panel, but only as far as the screen allows, so
+        rows must give way rather than draw over each other: first the "Heard" line, then the next
+        point, then the panel narrows to one row per line and drops lines from the
+        end until one is left. The current point shrinks its font down to its minimum; in
+        the smallest overlay a fresh summary takes its place until it fades,
+        while the list of points to revisit gives way to it (the pill still
+        counts them).
         """
         self._fit_status_row()
         self._current.setVisible(True)
         self._next.setVisible(not self._options.compact and bool(self._next.full_text()))
         self._details.setVisible(bool(self._details.full_text()))
-        width = max(1, round(self.card_rect().width()) - 2 * SPACE.xl)
-        ghost = self._ghost.isVisible()
+        width = self._row_width()
+        ghost = bool(self._panel)
+        self._ghost.setVisible(ghost)  # it may have given way at a smaller size
         if ghost:
             self._ghost.set_max_lines(None)
             self._ghost.setFixedHeight(self._ghost.height_for(width))
@@ -717,14 +885,28 @@ class OverlayWindow(QWidget):
         ]
         if ghost:
             steps += [
-                lambda: self._narrow_ghost(width, self._ghost.line_count),
-                lambda: self._narrow_ghost(width, 1),
-                lambda: self._current.setVisible(False),
+                *(
+                    partial(self._narrow_ghost, width, lines)
+                    for lines in range(self._ghost.line_count, 0, -1)
+                ),
+                lambda: (
+                    self._current.setVisible(False)
+                    if self._panel == "summary"
+                    else self._ghost.setVisible(False)
+                ),
             ]
         for step in steps:
             if self._rows_fit():
-                return
+                break
             step()
+        listed = (
+            self._panel == "revisit"
+            and not self._ghost.isHidden()
+            and self._ghost.max_lines is None
+        )
+        self._missed_pill.set_listed(
+            revisit_limit(rehearsal=self._options.rehearsal) if listed else 0
+        )
 
     def _fit_status_row(self) -> None:
         """Drop "Local only", then the slide number, before anything gets clipped.
@@ -743,7 +925,9 @@ class OverlayWindow(QWidget):
                 for w in (self._dot, self._status, self._slide, self._missed_pill, self._privacy)
                 if not w.isHidden()
             ]
-            return sum(w.sizeHint().width() for w in shown) + SPACE.sm * (len(shown) - 1)
+            # The dot has a fixed size and no size hint: count its real width.
+            widths = (max(w.sizeHint().width(), w.minimumWidth()) for w in shown)
+            return sum(widths) + SPACE.sm * (len(shown) - 1)
 
         if needed() > available and not cloud:
             self._privacy.setVisible(False)
@@ -760,20 +944,6 @@ class OverlayWindow(QWidget):
             return True
         layout.invalidate()
         return layout.minimumSize().height() <= self.height()
-
-    def _show_ghost(self, seconds: float) -> None:
-        self._ghost.setVisible(True)
-        self._fit_rows()
-        self._ghost_timer.start(max(1, int(min(seconds, GHOST_VISIBLE_S) * 1000)))
-        if self._options.reduced_motion:
-            self._ghost_effect.setOpacity(1.0)
-            return
-        animate_property(self._ghost_effect, b"opacity", 1.0, MOTION.slow, start=0.0)
-
-    def _hide_ghost(self) -> None:
-        self._ghost_timer.stop()
-        self._ghost.setVisible(False)
-        self._fit_rows()
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Qt override
         painter = QPainter(self)
@@ -803,6 +973,10 @@ class OverlayWindow(QWidget):
         if self._drag_offset is not None:
             self._drag_offset = None
             self._snap_to_edges()
+            area = (self.screen() or QGuiApplication.primaryScreen()).availableGeometry()
+            self._grows_up = self.geometry().center().y() > area.center().y()
+            self._sync_growth()
+            self._fit_rows()
             self._commit_geometry()
             event.accept()
 
@@ -826,6 +1000,10 @@ class OverlayWindow(QWidget):
             self.hide()
         else:
             super().keyPressEvent(event)
+
+    def showEvent(self, event: object) -> None:  # noqa: N802 - Qt override
+        super().showEvent(event)  # type: ignore[arg-type]
+        float_over_full_screen(self)
 
     def hideEvent(self, event: object) -> None:  # noqa: N802 - Qt override
         popup = self._missed_pill.popup()
@@ -852,4 +1030,4 @@ class OverlayWindow(QWidget):
 
     def _commit_geometry(self) -> None:
         screen = self.screen() or QGuiApplication.primaryScreen()
-        self.geometry_committed.emit(self.geometry(), screen.name())
+        self.geometry_committed.emit(self.home_geometry(), screen.name())

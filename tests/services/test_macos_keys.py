@@ -104,6 +104,28 @@ def test_keyboard_access_follows_the_accessibility_setting(
     assert keyboard_access_allowed()
 
 
+def test_the_trust_check_is_resolved_before_any_listener_starts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """pyobjc drops a function from its lookup table once loaded, so when a listener
+    thread and the main thread first asked for it together, one got a KeyError and
+    the "needs permission" message never appeared."""
+    _fake_pynput(monkeypatch, [])
+    resolved_on: list[str] = []
+
+    class LazyServices(types.ModuleType):
+        def __getattr__(self, name: str) -> object:
+            if name != "AXIsProcessTrusted":
+                raise AttributeError(name)
+            resolved_on.append(threading.current_thread().name)
+            self.AXIsProcessTrusted = lambda: False
+            return self.AXIsProcessTrusted
+
+    monkeypatch.setitem(sys.modules, "HIServices", LazyServices("HIServices"))
+    assert prepare_keyboard_listeners()
+    assert resolved_on == [threading.main_thread().name]
+
+
 def test_hotkeys_explain_missing_keyboard_access(monkeypatch: pytest.MonkeyPatch) -> None:
     from throughline.services import hotkeys
     from throughline.settings.model import HotkeySettings
