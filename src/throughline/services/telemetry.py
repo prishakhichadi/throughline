@@ -2,8 +2,8 @@
 
 Events are reduced to a fixed allow-list of names and numeric properties and
 queued in a local file. Nothing is sent unless the user opted in *and* an
-endpoint has been configured (none is configured in this repository; see
-HANDOFF.md). The local queue lets users inspect exactly what would be sent.
+endpoint has been configured (none is configured in this repository). The
+local queue lets users inspect exactly what would be sent.
 """
 
 from __future__ import annotations

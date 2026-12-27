@@ -51,4 +51,4 @@ talk `pitch_nervous_nonnative`):
 
 - Worst measured latency 1.09 s, inside the 1.5 s budget.
 - Not measured: Windows CPUs, low-end Intel laptops, real microphones and
-  rooms (see HANDOFF.md). `tiny.en` is the fallback if a machine misses budget.
+  rooms. `tiny.en` is the fallback if a machine misses budget.
