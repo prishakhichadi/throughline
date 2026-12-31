@@ -21,6 +21,7 @@
     --line: rgba(255, 255, 255, .08); --line-2: rgba(255, 255, 255, .14);
     --text: #EDEDF2; --muted: #9DA1B4; --faint: #6B6F84;
     --lilac: #B794F4; --blue: #7C9CF6; --mint: #5BE0B9; --amber: #F2B45C;
+    --thread: linear-gradient(100deg, #C3A3FA, #7C9CF6 55%, #5BE0B9);
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; }
@@ -37,9 +38,9 @@
   /* Backdrop: two soft auroras over a fading dot grid, like the app's own. */
   .sky { position: absolute; inset: 0 0 auto; height: 1100px; pointer-events: none; z-index: 0;
          background:
-           radial-gradient(600px 420px at 22% 18%, rgba(183, 148, 244, .26), transparent 70%),
-           radial-gradient(520px 380px at 80% 30%, rgba(124, 156, 246, .20), transparent 70%),
-           radial-gradient(420px 300px at 55% 72%, rgba(91, 224, 185, .10), transparent 70%); }
+           radial-gradient(600px 420px at 22% 18%, rgba(183, 148, 244, .34), transparent 70%),
+           radial-gradient(520px 380px at 80% 30%, rgba(124, 156, 246, .28), transparent 70%),
+           radial-gradient(420px 300px at 55% 72%, rgba(91, 224, 185, .16), transparent 70%); }
   .sky::after { content: ""; position: absolute; inset: 0;
          background-image: radial-gradient(rgba(255,255,255,.12) 1px, transparent 1px);
          background-size: 28px 28px;
@@ -64,15 +65,22 @@
   .btn-small { background: #fff; color: #0A0B12; padding: 10px 18px; font-size: 14px; }
   .btn svg { width: 18px; height: 18px; }
 
+  /* The logo, lit by its own colours. */
+  .mark { position: relative; width: 92px; height: 92px; margin: 0 auto 30px; }
+  .mark::before { content: ""; position: absolute; inset: -34px -44px; border-radius: 50%; filter: blur(26px); opacity: .55;
+                  background: linear-gradient(100deg, rgba(195,163,250,.75), rgba(124,156,246,.6) 50%, rgba(91,224,185,.7)); }
+  .mark img { position: relative; display: block; width: 100%; height: 100%; }
+
   /* Hero. */
-  .hero { position: relative; z-index: 1; text-align: center; padding-top: 96px; padding-bottom: 40px; }
+  .hero { position: relative; z-index: 1; text-align: center; padding-top: 72px; padding-bottom: 40px; }
   .hero h1 { font-size: clamp(3rem, 8.5vw, 6.4rem); line-height: .98; letter-spacing: -.055em; margin: 22px 0 22px; font-weight: 700; }
   .hero h1 em { font-style: normal;
-                background: linear-gradient(100deg, var(--lilac), var(--blue) 55%, var(--mint));
+                background: var(--thread);
                 -webkit-background-clip: text; background-clip: text; color: transparent; }
   .hero p { font-size: clamp(1.1rem, 2.2vw, 1.35rem); color: var(--muted); max-width: 30em; margin: 0 auto 36px; text-wrap: balance; }
   h1, h2, h3, p { text-wrap: balance; }
-  .hero .meta { margin-top: 18px; }
+  .meta { line-height: 1.7; }
+  .hero .meta { margin-top: 14px; }
   .meta a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.3); }
   .meta a:hover { color: var(--text); }
   .os-win .for-mac, html:not(.os-win) .for-win { display: none; }
@@ -93,7 +101,7 @@
              text-align: left; padding: 22px 26px 18px; border-radius: 20px;
              background: rgba(14, 15, 22, .9); border: 1px solid var(--line-2);
              backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-             box-shadow: 0 30px 80px -20px rgba(0,0,0,.7), 0 0 0 1px rgba(183,148,244,.06); }
+             box-shadow: 0 30px 80px -20px rgba(0,0,0,.7), 0 24px 90px -30px rgba(124,156,246,.45); }
   .o-top { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
   .o-top b { color: var(--text); font-weight: 600; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px rgba(91,224,185,.18); }
@@ -122,6 +130,9 @@
            margin: 72px auto 0; padding: 22px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .facts span { display: inline-flex; align-items: center; gap: 10px; }
   .facts span::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--lilac); }
+  .facts span:nth-child(2)::before { background: #9A9AF5; }
+  .facts span:nth-child(3)::before { background: var(--blue); }
+  .facts span:nth-child(4)::before { background: var(--mint); }
 
   section { position: relative; z-index: 1; padding: 120px 0 0; }
   .head { text-align: center; margin-bottom: 48px; }
@@ -130,9 +141,13 @@
   /* Three steps. */
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   .step { padding: 28px; border-radius: 24px; background: var(--card); border: 1px solid var(--line);
-          position: relative; overflow: hidden; }
+          position: relative; overflow: hidden; --edge: rgba(183,148,244,.55); --wash: rgba(183,148,244,.13);
+          background-image: radial-gradient(320px 200px at 50% 0, var(--wash), transparent); transition: transform .25s ease; }
+  .step:nth-child(2) { --edge: rgba(124,156,246,.55); --wash: rgba(124,156,246,.13); }
+  .step:nth-child(3) { --edge: rgba(91,224,185,.5); --wash: rgba(91,224,185,.10); }
+  .step:hover { transform: translateY(-4px); }
   .step::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px;
-                  background: linear-gradient(160deg, rgba(183,148,244,.4), transparent 40%);
+                  background: linear-gradient(160deg, var(--edge), transparent 45%);
                   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
                   -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
   .step .art { height: 120px; display: flex; align-items: center; justify-content: center; margin-bottom: 22px; }
@@ -154,9 +169,16 @@
   .shot { margin: 0 auto; max-width: 1000px; border-radius: 22px; padding: 10px;
           background: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.02));
           border: 1px solid var(--line); box-shadow: 0 50px 120px -40px rgba(124,156,246,.35); }
-  .shot img { display: block; width: 100%; height: auto; border-radius: 14px; }
+  .shot img { display: block; width: 100%; height: auto; border-radius: 14px;
+              aspect-ratio: 1240 / 1210; object-fit: cover; object-position: top; }
 
-  .final { text-align: center; padding-top: 140px; padding-bottom: 120px; }
+  /* The logo's wave, drawn out wide: a voice settling into a line. */
+  .thread { display: block; width: 100%; max-width: 860px; height: auto; margin: 0 auto 44px; overflow: visible; }
+  .thread path { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 2s cubic-bezier(.4, 0, .2, 1); }
+  .thread g { transition: opacity .6s ease 1.7s; }
+  .thread.wait path { stroke-dashoffset: 1; }
+  .thread.wait g { opacity: 0; }
+  .final { text-align: center; padding-top: 120px; padding-bottom: 120px; }
   .final h2 { font-size: clamp(2.2rem, 6vw, 4.2rem); letter-spacing: -.05em; line-height: 1.02; margin: 0 0 34px; }
 
   footer { position: relative; z-index: 1; border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--faint); font-size: 14px; }
@@ -168,7 +190,8 @@
   @media (max-width: 760px) {
     .pill .links { display: none; }
     .pill .btn-small { margin-left: auto; }
-    .hero { padding-top: 64px; }
+    .hero { padding-top: 48px; }
+    .mark { width: 76px; height: 76px; margin-bottom: 24px; }
     .steps { grid-template-columns: 1fr; }
     .overlay { position: relative; top: auto; left: auto; transform: none; width: auto; margin: -12% 10px 0; padding: 18px 18px 14px; }
     .o-top .local, .o-top .bars { display: none; }
@@ -193,7 +216,7 @@
 
 <nav aria-label="Main">
   <div class="pill">
-    <a class="brand" href="#top"><img src="images/mark.svg" width="28" height="28" alt="">Throughline</a>
+    <a class="brand" href="#top"><img src="images/mark.svg" width="32" height="32" alt="">Throughline</a>
     <div class="links">
       <a href="#how">How it works</a>
       <a href="#private">Privacy</a>
@@ -205,6 +228,7 @@
 
 <main id="top">
   <header class="hero wrap">
+    <div class="mark"><img src="images/mark.svg" width="92" height="92" alt=""></div>
     <div class="label">Presentation co-pilot</div>
     <h1>Never lose<br>your <em>place.</em></h1>
     <p>Throughline listens as you present and keeps your next point on screen.</p>
@@ -310,12 +334,20 @@
 
   <section class="wrap glow">
     <div class="shot">
-      <img src="images/report.png" width="1240" height="820" loading="lazy"
+      <img src="images/report.png" width="1240" height="1500" loading="lazy"
            alt="A rehearsal report: points covered, speaking pace over time, filler words, missed points and tips for next time.">
     </div>
   </section>
 
   <section class="final wrap">
+    <svg class="thread" id="thread" viewBox="0 0 1000 150" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="t" gradientUnits="userSpaceOnUse" x1="24" y1="0" x2="960" y2="0"><stop offset="0" stop-color="#C3A3FA"/><stop offset=".5" stop-color="#7C9CF6"/><stop offset="1" stop-color="#5BE0B9"/></linearGradient>
+        <radialGradient id="tg"><stop offset="0" stop-color="#5BE0B9" stop-opacity=".5"/><stop offset="1" stop-color="#5BE0B9" stop-opacity="0"/></radialGradient>
+      </defs>
+      <path pathLength="1" d="M24.0,80.0 L29.3,71.0 L34.6,62.5 L39.9,54.6 L45.2,47.5 L50.4,41.3 L55.7,36.1 L61.0,31.9 L66.3,28.9 L71.6,27.0 L76.9,26.2 L82.2,26.5 L87.5,27.8 L92.8,30.1 L98.0,33.3 L103.3,37.3 L108.6,42.0 L113.9,47.2 L119.2,52.9 L124.5,58.8 L129.8,64.9 L135.1,71.0 L140.4,77.1 L145.6,82.9 L150.9,88.4 L156.2,93.4 L161.5,98.0 L166.8,101.9 L172.1,105.3 L177.4,107.9 L182.7,109.9 L188.0,111.1 L193.2,111.7 L198.5,111.6 L203.8,110.9 L209.1,109.6 L214.4,107.7 L219.7,105.4 L225.0,102.7 L230.3,99.8 L235.6,96.6 L240.8,93.2 L246.1,89.8 L251.4,86.4 L256.7,83.1 L262.0,80.0 L267.3,77.1 L272.6,74.4 L277.9,72.1 L283.2,70.1 L288.4,68.4 L293.7,67.1 L299.0,66.2 L304.3,65.7 L309.6,65.5 L314.9,65.7 L320.2,66.1 L325.5,66.8 L330.8,67.8 L336.0,68.9 L341.3,70.1 L346.6,71.5 L351.9,72.9 L357.2,74.3 L362.5,75.8 L367.8,77.1 L373.1,78.3 L378.4,79.5 L383.6,80.5 L388.9,81.3 L394.2,82.0 L399.5,82.6 L404.8,83.0 L410.1,83.2 L415.4,83.3 L420.7,83.3 L426.0,83.1 L431.2,82.9 L436.5,82.6 L441.8,82.3 L447.1,81.9 L452.4,81.6 L457.7,81.2 L463.0,80.9 L468.3,80.6 L473.6,80.4 L478.8,80.2 L484.1,80.1 L489.4,80.0 L494.7,80.0 L500.0,80.0 L960,80" stroke="url(#t)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <g><circle cx="960" cy="80" r="40" fill="url(#tg)"/><circle cx="960" cy="80" r="13" fill="#5BE0B9"/></g>
+    </svg>
     <h2>Your next talk,<br>without the blank.</h2>
     <a class="btn btn-light for-mac" href="https://github.com/prishakhichadi/throughline/releases/latest/download/Throughline-macOS-arm64.dmg">
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.77-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.27-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74s1.78.74 2.99.72c1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66l.03-.02zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg>
@@ -331,7 +363,7 @@
 
 <footer>
   <div class="wrap">
-    <a class="brand" href="#top"><img src="images/mark.svg" width="22" height="22" alt="">Throughline</a>
+    <a class="brand" href="#top"><img src="images/mark.svg" width="26" height="26" alt="">Throughline</a>
     <span>Free and open source (MIT)</span>
     <div class="links">
       <a href="https://github.com/prishakhichadi/throughline/blob/main/PRIVACY.md">Privacy</a>
@@ -342,6 +374,18 @@
 </footer>
 
 <script>
+  // The closing wave draws itself the first time it scrolls into view.
+  (function () {
+    var thread = document.getElementById("thread");
+    if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    thread.classList.add("wait");
+    new IntersectionObserver(function (entries, seen) {
+      if (!entries[0].isIntersecting) return;
+      thread.classList.remove("wait");
+      seen.disconnect();
+    }, { threshold: .6 }).observe(thread);
+  })();
+
   // The overlay demo: steps through a short talk, as the app does while you speak.
   (function () {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
