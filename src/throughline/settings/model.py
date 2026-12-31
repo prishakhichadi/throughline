@@ -109,7 +109,6 @@ class PrivacySettings(_Section):
     openai_model: str = "gpt-4o-mini"
     anthropic_model: str = "claude-haiku-5-5"
     keep_history: bool = True
-    usage_analytics: bool = False
     crash_reports: bool = False
 
 

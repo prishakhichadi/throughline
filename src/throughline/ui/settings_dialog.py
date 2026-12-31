@@ -547,14 +547,6 @@ class SettingsDialog(QDialog):
                 self._history,
             )
         )
-        self._analytics = Toggle(privacy.usage_analytics)
-        section.add(
-            SettingRow(
-                "Share anonymous usage statistics",
-                "Counts and timings only: no text, audio or file names. Off unless you turn it on.",
-                self._analytics,
-            )
-        )
         self._crashes = Toggle(privacy.crash_reports)
         section.add(
             SettingRow(
@@ -682,7 +674,6 @@ class SettingsDialog(QDialog):
                 update={
                     "summary_provider": provider,
                     "keep_history": self._history.isChecked(),
-                    "usage_analytics": self._analytics.isChecked(),
                     "crash_reports": self._crashes.isChecked(),
                 }
             ),

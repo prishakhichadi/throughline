@@ -14,7 +14,6 @@ from PySide6.QtWidgets import QApplication, QWidget
 from throughline import __version__
 from throughline.branding import APP_ID, APP_NAME, ORGANIZATION
 from throughline.services.crash import CrashReporter, issue_url
-from throughline.services.telemetry import Telemetry
 from throughline.settings.store import SettingsStore
 from throughline.ui.assets import load_fonts
 from throughline.ui.motion import set_reduced_motion
@@ -71,10 +70,6 @@ def run(paths: AppPaths, argv: list[str]) -> int:
     crashes.install()
     store = SettingsStore(paths.settings_file)
     settings = store.load()
-    telemetry = Telemetry(
-        paths.data / "usage-queue.jsonl", enabled=settings.privacy.usage_analytics
-    )
-    telemetry.track("app_started", version=__version__)
 
     from throughline.ui.main_window import MainWindow, sample_deck_path
 
@@ -89,7 +84,6 @@ def run(paths: AppPaths, argv: list[str]) -> int:
             settings = onboarding.result_settings()
             store.save(settings)
             open_sample = onboarding.wants_sample
-            telemetry.track("onboarding_completed")
 
     window = MainWindow(settings, store, paths, reduced_motion=reduced_motion)
     show_main_window(window)

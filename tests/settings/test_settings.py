@@ -17,7 +17,6 @@ if TYPE_CHECKING:
 def test_defaults_are_local_and_private() -> None:
     settings = Settings()
     assert not settings.cloud_enabled
-    assert not settings.privacy.usage_analytics
     assert not settings.privacy.crash_reports
     assert not settings.tracking.auto_advance
 

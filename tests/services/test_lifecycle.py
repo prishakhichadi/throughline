@@ -4,7 +4,6 @@ from pathlib import Path
 
 from throughline.services.crash import CrashReporter, format_report, issue_url, redact
 from throughline.services.hotkeys import HotkeyActions, bindings
-from throughline.services.telemetry import Telemetry, sanitize
 from throughline.services.updates import is_newer, parse_release, parse_version
 from throughline.settings.model import HotkeySettings
 
@@ -46,28 +45,6 @@ def test_crash_hook_chains_previous(tmp_path: Path, monkeypatch) -> None:
     sys.excepthook(KeyError, KeyError("k"), None)
     assert seen == [KeyError]
     assert len(list(tmp_path.glob("*.crash.txt"))) == 1
-
-
-def test_telemetry_is_opt_in_and_allow_listed(tmp_path: Path) -> None:
-    queue = tmp_path / "q.jsonl"
-    off = Telemetry(queue, enabled=False)
-    assert not off.track("app_started")
-    on = Telemetry(queue, enabled=True)
-    assert not on.track("deck_opened")
-    assert on.track("session_finished", mode="live", slides=12, deck="/Users/me/secret.pptx")
-    record = json.loads(on.queued()[0])
-    assert record["mode"] == "live"
-    assert record["slides"] == 12
-    assert "deck" not in record
-    on.clear()
-    assert on.queued() == []
-
-
-def test_sanitize_drops_non_scalars_and_truncates() -> None:
-    assert sanitize({"os": "x" * 100, "mode": ["a"], "coverage": 0.12345}) == {
-        "os": "x" * 24,
-        "coverage": 0.12,
-    }
 
 
 def test_hotkey_bindings_skip_blank_and_duplicates() -> None:
