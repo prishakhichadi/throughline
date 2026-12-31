@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Throughline: never lose your place mid-talk</title>
-<meta name="description" content="Throughline listens while you present and keeps your next point on screen. Free, open source, and private: speech never leaves your computer.">
+<meta name="description" content="Throughline listens while you present and keeps your next point on screen. Private by design: speech never leaves your computer.">
 <meta name="theme-color" content="#08090F">
 <meta property="og:title" content="Throughline">
-<meta property="og:description" content="Never lose your place mid-talk. A free, private presentation co-pilot.">
+<meta property="og:description" content="Never lose your place mid-talk. A private presentation co-pilot.">
 <meta property="og:image" content="images/overlay-rehearsal.png">
 <link rel="icon" href="images/mark.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/Inter-Bold.woff2" as="font" type="font/woff2" crossorigin>
@@ -74,7 +74,7 @@
   /* Hero. */
   .hero { position: relative; z-index: 1; text-align: center; padding-top: 72px; padding-bottom: 40px; }
   .hero h1 { font-size: clamp(3rem, 8.5vw, 6.4rem); line-height: .98; letter-spacing: -.055em; margin: 22px 0 22px; font-weight: 700; }
-  .hero h1 em { font-style: normal;
+  .hero h1 em, .final h2 em { font-style: normal;
                 background: var(--thread);
                 -webkit-background-clip: text; background-clip: text; color: transparent; }
   .hero p { font-size: clamp(1.1rem, 2.2vw, 1.35rem); color: var(--muted); max-width: 30em; margin: 0 auto 36px; text-wrap: balance; }
@@ -240,7 +240,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M3 5.6 10.4 4.6v7H3zM11.4 4.4 21 3v8.6h-9.6zM3 12.4h7.4v7L3 18.4zM11.4 12.4H21V21l-9.6-1.4z"/></svg>
       Download for Windows
     </a>
-    <div class="label meta">Free · Open source · Works offline · <a class="for-mac" href="https://github.com/prishakhichadi/throughline/releases/latest/download/Throughline-Windows-Setup.exe">Also for Windows</a><a class="for-win" href="https://github.com/prishakhichadi/throughline/releases/latest/download/Throughline-macOS-arm64.dmg">Also for Mac</a></div>
+    <div class="label meta">Works offline · No account · <a class="for-mac" href="https://github.com/prishakhichadi/throughline/releases/latest/download/Throughline-Windows-Setup.exe">Also for Windows</a><a class="for-win" href="https://github.com/prishakhichadi/throughline/releases/latest/download/Throughline-macOS-arm64.dmg">Also for Mac</a></div>
 
     <div class="stage">
       <p class="sr-only">An example of the overlay during a talk: it shows the point you're on in large
@@ -348,7 +348,7 @@
       <path pathLength="1" d="M24.0,80.0 L29.3,71.0 L34.6,62.5 L39.9,54.6 L45.2,47.5 L50.4,41.3 L55.7,36.1 L61.0,31.9 L66.3,28.9 L71.6,27.0 L76.9,26.2 L82.2,26.5 L87.5,27.8 L92.8,30.1 L98.0,33.3 L103.3,37.3 L108.6,42.0 L113.9,47.2 L119.2,52.9 L124.5,58.8 L129.8,64.9 L135.1,71.0 L140.4,77.1 L145.6,82.9 L150.9,88.4 L156.2,93.4 L161.5,98.0 L166.8,101.9 L172.1,105.3 L177.4,107.9 L182.7,109.9 L188.0,111.1 L193.2,111.7 L198.5,111.6 L203.8,110.9 L209.1,109.6 L214.4,107.7 L219.7,105.4 L225.0,102.7 L230.3,99.8 L235.6,96.6 L240.8,93.2 L246.1,89.8 L251.4,86.4 L256.7,83.1 L262.0,80.0 L267.3,77.1 L272.6,74.4 L277.9,72.1 L283.2,70.1 L288.4,68.4 L293.7,67.1 L299.0,66.2 L304.3,65.7 L309.6,65.5 L314.9,65.7 L320.2,66.1 L325.5,66.8 L330.8,67.8 L336.0,68.9 L341.3,70.1 L346.6,71.5 L351.9,72.9 L357.2,74.3 L362.5,75.8 L367.8,77.1 L373.1,78.3 L378.4,79.5 L383.6,80.5 L388.9,81.3 L394.2,82.0 L399.5,82.6 L404.8,83.0 L410.1,83.2 L415.4,83.3 L420.7,83.3 L426.0,83.1 L431.2,82.9 L436.5,82.6 L441.8,82.3 L447.1,81.9 L452.4,81.6 L457.7,81.2 L463.0,80.9 L468.3,80.6 L473.6,80.4 L478.8,80.2 L484.1,80.1 L489.4,80.0 L494.7,80.0 L500.0,80.0 L960,80" stroke="url(#t)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
       <g><circle cx="960" cy="80" r="40" fill="url(#tg)"/><circle cx="960" cy="80" r="13" fill="#5BE0B9"/></g>
     </svg>
-    <h2>Your next talk,<br>without the blank.</h2>
+    <h2>Say everything<br>you came to <em>say.</em></h2>
     <a class="btn btn-light for-mac" href="https://github.com/prishakhichadi/throughline/releases/latest/download/Throughline-macOS-arm64.dmg">
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.77-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.27-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74s1.78.74 2.99.72c1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66l.03-.02zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg>
       Download for Mac
@@ -364,7 +364,7 @@
 <footer>
   <div class="wrap">
     <a class="brand" href="#top"><img src="images/mark.svg" width="26" height="26" alt="">Throughline</a>
-    <span>Free and open source (MIT)</span>
+    <span>Never lose your place.</span>
     <div class="links">
       <a href="https://github.com/prishakhichadi/throughline/blob/main/PRIVACY.md">Privacy</a>
       <a href="https://github.com/prishakhichadi/throughline/issues/new/choose">Feedback</a>

@@ -2,10 +2,10 @@
 
 **Name:** Throughline
 **Tagline (60 chars):** Never lose your place or forget a key point mid-talk
-**Topics:** Productivity, Open Source, Public Speaking, Privacy
+**Topics:** Productivity, Public Speaking, Privacy
 
 **Description:**
-Throughline is a free desktop co-pilot for presenters. It follows your script
+Throughline is a desktop co-pilot for presenters. It follows your script
 as you speak, even when you paraphrase, and shows what you're on, what's next
 and what you skipped, all on your own computer. Rehearsal reports show coverage,
 pace and filler words so you can see yourself improve.

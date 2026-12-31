@@ -3,7 +3,7 @@
 **Post 1**
 Ever lost your place mid-presentation? I built Throughline: it listens, follows
 your notes even when you paraphrase, and quietly shows what you skipped. Runs
-entirely on your computer. Free and open source → <link>
+entirely on your computer. → <link>
 
 **Post 2 (with overlay screenshot)**
 No red alerts, no flashing. Just your current point, the next one, and a soft

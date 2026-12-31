@@ -19,7 +19,7 @@ finish a phrase; the app opens in about a second; on a labelled set of six
 talks, alert precision went from ~8 % in my prototype to ~94 %. The eval
 harness and labels are in the repo; I'd love more real recordings.
 
-Nothing is uploaded unless you opt in to a cloud summary provider. MIT licensed.
+Nothing is uploaded unless you opt in to a cloud summary provider.
 
 Known gaps: builds aren't code-signed yet; PowerPoint sync on Windows and
 real-room microphones need more testing.

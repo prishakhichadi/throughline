@@ -9,7 +9,7 @@
 [Download for Windows](https://github.com/prishakhichadi/throughline/releases/latest/download/Throughline-Windows-Setup.exe) ·
 [All releases](https://github.com/prishakhichadi/throughline/releases)
 
-Throughline is a free desktop co-pilot for presenters. It listens while you
+Throughline is a desktop co-pilot for presenters. It listens while you
 talk, follows you through your speaker notes or script even when you
 paraphrase, and quietly shows what you're on, what's next, and anything you
 skipped. Afterwards it gives you a report on coverage, pace and filler words.
