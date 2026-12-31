@@ -62,11 +62,9 @@
   .btn-light { background: #fff; color: #0A0B12; padding: 16px 28px; font-size: 17px;
                box-shadow: 0 10px 40px -10px rgba(183, 148, 244, .55); }
   .btn-light:hover { transform: translateY(-2px); box-shadow: 0 16px 50px -12px rgba(183, 148, 244, .75); }
-  /* Both downloads side by side; the visitor's own system is the filled one. */
+  /* Both downloads side by side; the visitor's own system comes first. */
   .downloads { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
-  .downloads .btn { justify-content: center; min-width: 270px; border: 1px solid transparent; }
-  html:not(.os-win) .win, .os-win .mac { background: rgba(255,255,255,.06); color: var(--text); border-color: rgba(255,255,255,.2); box-shadow: none; }
-  html:not(.os-win) .win:hover, .os-win .mac:hover { background: rgba(255,255,255,.12); }
+  .downloads .btn { justify-content: center; min-width: 270px; }
   .os-win .win { order: -1; }
   .btn-small { background: #fff; color: #0A0B12; padding: 10px 18px; font-size: 14px; }
   .btn svg { width: 18px; height: 18px; }
@@ -210,7 +208,7 @@
   }
 </style>
 <script>
-  // On Windows, put the Windows button first and fill it; Mac leads everywhere else.
+  // On Windows, put the Windows button first; Mac leads everywhere else.
   if (/Windows/.test(navigator.userAgent)) document.documentElement.classList.add("os-win");
 </script>
 </head>
@@ -223,9 +221,8 @@
     <div class="links">
       <a href="#how">How it works</a>
       <a href="#private">Privacy</a>
-      <a href="https://github.com/prishakhichadi/throughline">GitHub</a>
     </div>
-    <a class="btn btn-small" href="https://github.com/prishakhichadi/throughline/releases/latest">Download</a>
+    <a class="btn btn-small" href="#download">Download</a>
   </div>
 </nav>
 
@@ -344,7 +341,7 @@
     </div>
   </section>
 
-  <section class="final wrap">
+  <section id="download" class="final wrap">
     <svg class="thread" id="thread" viewBox="0 0 1000 150" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="t" gradientUnits="userSpaceOnUse" x1="24" y1="0" x2="960" y2="0"><stop offset="0" stop-color="#C3A3FA"/><stop offset=".5" stop-color="#7C9CF6"/><stop offset="1" stop-color="#5BE0B9"/></linearGradient>
@@ -364,7 +361,7 @@
       Download for Windows
     </a>
     </div>
-    <div class="label meta">Mac with Apple silicon · Windows 10 or 11</div>
+    <div class="label meta">Mac with Apple silicon · <span style="white-space:nowrap">Windows 10 or 11</span></div>
   </section>
 </main>
 
@@ -375,7 +372,6 @@
     <div class="links">
       <a href="https://github.com/prishakhichadi/throughline/blob/main/PRIVACY.md">Privacy</a>
       <a href="https://github.com/prishakhichadi/throughline/issues/new/choose">Feedback</a>
-      <a href="https://github.com/prishakhichadi/throughline">GitHub</a>
     </div>
   </div>
 </footer>
