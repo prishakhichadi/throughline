@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QLinearGradient, QPainter, QPen
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
-    QLabel,
     QScrollArea,
     QSizePolicy,
     QVBoxLayout,
@@ -26,8 +25,6 @@ if TYPE_CHECKING:
     from PySide6.QtGui import QKeyEvent, QMouseEvent, QPaintEvent
 
     from throughline.ui.tokens import Palette
-
-TONES: Final = ("neutral", "accent", "attention", "success", "danger")
 
 
 def tone_color(tone: str, p: Palette) -> str:
@@ -528,7 +525,3 @@ class ScrollPage(QScrollArea):
         self.setWidget(outer)
         self.viewport().setAutoFillBackground(False)
         outer.setAutoFillBackground(False)
-
-
-def caption_label(text: str) -> QLabel:
-    return label(text, "caption", wrap=True)

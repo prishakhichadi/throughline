@@ -32,9 +32,5 @@ class ModelUnavailableError(ThroughlineError):
     """A speech or embedding model could not be downloaded or loaded."""
 
 
-class SettingsError(ThroughlineError):
-    """Settings on disk are unreadable or invalid."""
-
-
 class ProviderError(ThroughlineError):
     """An optional summary provider (Ollama, OpenAI, Anthropic) failed."""

@@ -326,9 +326,6 @@ class LineChart(QWidget):
             self._reveal.to(1.0)
         self.update()
 
-    def series(self) -> Series:
-        return self._series
-
     def _y_range(self) -> tuple[float, float]:
         ys = list(self._series.ys) + (list(self._band) if self._band else [])
         low = min(ys) if ys else 0.0

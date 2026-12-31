@@ -649,10 +649,6 @@ class MainWindow(QMainWindow):
                 to_html(self._report, history, cloud=self._settings.cloud_enabled), Path(path)
             )
 
-    def _go_home(self) -> None:
-        self._refresh_home()
-        self._show(self._home)
-
     # ------------------------------------------------------------------ settings
 
     def open_settings(self) -> None:

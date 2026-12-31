@@ -11,7 +11,7 @@ from PySide6.QtCore import QObject, QRect, QTimer, Signal
 
 from throughline.audio.capture import MicrophoneSource, list_input_devices
 from throughline.domain.analytics import build_report
-from throughline.domain.events import AudioLevel, Event, SessionEnded, SlideChangeSource
+from throughline.domain.events import AudioLevel, Event, SessionEnded
 from throughline.errors import AudioDeviceError, ThroughlineError
 from throughline.services.event_bus import EventBus
 from throughline.services.factory import PipelineBuilder, create_engine
@@ -214,10 +214,6 @@ class SessionController(QObject):
     def previous_slide(self) -> None:
         if self._engine:
             self._engine.previous_slide()
-
-    def go_to_slide(self, index: int) -> None:
-        if self._engine:
-            self._engine.set_slide(index, SlideChangeSource.MANUAL)
 
     def toggle_overlay(self) -> None:
         if self._overlay is None:

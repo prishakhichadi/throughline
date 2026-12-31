@@ -253,7 +253,6 @@ class Sidebar(QFrame):
         privacy_row.addWidget(self.privacy)
         privacy_row.addStretch(1)
         layout.addLayout(privacy_row)
-        self._settings_item = settings
 
     def item(self, key: str) -> NavItem:
         return self._items[key]

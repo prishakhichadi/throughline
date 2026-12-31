@@ -17,7 +17,6 @@ class TrackingStatus(Enum):
 
 
 class EngineState(Enum):
-    IDLE = "idle"
     LOADING = "loading"
     READY = "ready"
     LISTENING = "listening"
@@ -31,8 +30,6 @@ class SlideChangeSource(Enum):
     """The user pressed a hotkey or button in Throughline."""
     PRESENTATION_APP = "presentation_app"
     """Read from PowerPoint or Keynote."""
-    KEYBOARD = "keyboard"
-    """Inferred from navigation keys pressed in the presentation app."""
     SPEECH = "speech"
     """Auto-advanced because the next slide's content was being spoken."""
 
@@ -45,14 +42,6 @@ class Event:
 @dataclass(frozen=True, slots=True)
 class EngineStateChanged(Event):
     state: EngineState
-    detail: str = ""
-
-
-@dataclass(frozen=True, slots=True)
-class ModelLoadProgress(Event):
-    model: str
-    fraction: float
-    """0..1, or a negative number when the total size is unknown."""
     detail: str = ""
 
 

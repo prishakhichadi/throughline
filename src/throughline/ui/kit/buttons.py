@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from PySide6.QtCore import QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QFontMetricsF, QKeySequence, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QPushButton, QSizePolicy, QWidget
 
 from throughline.system import current_platform
@@ -142,11 +142,6 @@ class Button(QPushButton):
     @property
     def variant(self) -> str:
         return self._variant
-
-    def set_variant(self, variant: str) -> None:
-        self._variant = variant
-        self.setProperty("variant", variant)
-        self.update()
 
     def set_icon(self, name: str | None) -> None:
         self._icon = name
@@ -390,10 +385,6 @@ def shortcut_keys(shortcut: str) -> list[str]:
 def shortcut_text(shortcut: str) -> str:
     keys = shortcut_keys(shortcut)
     return "".join(keys) if current_platform() == "darwin" else "+".join(keys)
-
-
-def native_shortcut(sequence: QKeySequence) -> str:
-    return sequence.toString(QKeySequence.SequenceFormat.PortableText)
 
 
 class Keycaps(QWidget):

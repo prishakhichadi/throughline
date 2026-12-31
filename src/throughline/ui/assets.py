@@ -13,7 +13,7 @@ from functools import cache
 from importlib import resources
 from typing import Final
 
-from PySide6.QtCore import QByteArray, QRectF, QSize, Qt
+from PySide6.QtCore import QByteArray, QRectF, Qt
 from PySide6.QtGui import QFont, QFontDatabase, QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
@@ -153,6 +153,3 @@ def icon(name: str, color: str, size: int = 16, *, disabled: str | None = None) 
 def paint_icon(painter: QPainter, name: str, color: str, rect: QRectF) -> None:
     """Draw an icon straight into a custom-painted widget."""
     _renderer(name, color, ICON_STROKE).render(painter, rect)
-
-
-ICON_SIZE: Final = QSize(16, 16)

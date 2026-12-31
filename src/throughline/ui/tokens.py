@@ -104,8 +104,6 @@ class OverlayPalette:
 
     card: str = "#0E0F15"
     card_alpha: float = 0.94
-    hairline: str = "#FFFFFF"
-    hairline_alpha: float = 0.09
     text: str = "#F3F3F7"
     text_secondary: str = "#A7AABA"
     text_muted: str = "#9094A6"
@@ -133,7 +131,6 @@ class TypeScale:
     heading: int = 17
     title: int = 22
     display: int = 40
-    display_large: int = 64
     overlay_current: int = 31
     overlay_current_min: int = 16
     overlay_next: int = 16
@@ -142,7 +139,6 @@ class TypeScale:
 
 @dataclass(frozen=True, slots=True)
 class LineHeight:
-    tight: float = 1.2
     body: float = 1.5
     script: float = 1.6
     """Comfortable reading for script text."""
@@ -182,27 +178,11 @@ class Radius:
     pill: int = 999
 
 
-@dataclass(frozen=True, slots=True)
-class Shadow:
-    blur: int
-    offset_y: int
-    light_alpha: float
-    dark_alpha: float
-
-
-@dataclass(frozen=True, slots=True)
-class Elevation:
-    raised: Shadow = Shadow(blur=12, offset_y=2, light_alpha=0.06, dark_alpha=0.30)
-    floating: Shadow = Shadow(blur=28, offset_y=10, light_alpha=0.12, dark_alpha=0.45)
-    overlay: Shadow = Shadow(blur=36, offset_y=14, light_alpha=0.35, dark_alpha=0.55)
-
-
 class Easing(Enum):
     STANDARD = "OutCubic"
     """Things arriving: fast start, gentle stop."""
     MOVE = "InOutCubic"
     """Things moving between two places."""
-    EXIT = "InCubic"
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,7 +202,6 @@ LINE: Final = LineHeight()
 TRACK: Final = Tracking()
 SPACE: Final = Spacing()
 RADIUS: Final = Radius()
-ELEVATION: Final = Elevation()
 MOTION: Final = Motion()
 
 

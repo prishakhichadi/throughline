@@ -138,7 +138,6 @@ class PointRow(QFrame):
     def __init__(self, point: Point, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.point_id = point.id
-        self._importance = point.tier if not point.must_say else Importance.KEY
         self._base_tier = point.tier
         layout = QHBoxLayout(self)
         layout.setContentsMargins(SPACE.xs, SPACE.sm, SPACE.md, SPACE.sm)
@@ -155,7 +154,6 @@ class PointRow(QFrame):
         layout.addWidget(self.text, 1)
         self.badge = StatusBadge("", "neutral", dot=False)
         layout.addWidget(self.badge, 0, Qt.AlignmentFlag.AlignTop)
-        self._base_importance = point.importance
         self._apply(point.must_say, point.tier)
         manager().changed.connect(self.update)
 
@@ -164,10 +162,6 @@ class PointRow(QFrame):
 
     def badge_text(self) -> str:
         return self.badge.text()
-
-    def set_tier(self, tier: Importance) -> None:
-        self._base_tier = tier
-        self._apply(self.must_say(), tier)
 
     def _on_toggled(self, checked: bool) -> None:
         self._apply(checked, self._base_tier)
@@ -346,12 +340,6 @@ class EditorPage(QWidget):
     def selected_slide(self) -> int:
         return next((t.index for t in self._thumbs if t.is_selected()), 0)
 
-    def script_text(self) -> str:
-        return self._script_text
-
-    def set_script_text(self, text: str) -> None:
-        self._script_text = text
-
     def open_script_dialog(self) -> None:
         editor = TextArea(
             "Slide 1: Good morning, everyone…\n\nSlide 2: Here's the problem we're solving…"
@@ -369,7 +357,6 @@ class EditorPage(QWidget):
             details=editor,
         )
         dialog.setFixedWidth(620)
-        self._dialog = dialog
         if dialog.exec():
             self._script_text = editor.toPlainText().strip()
             self.script_submitted.emit(self._script_text)
