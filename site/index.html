@@ -141,7 +141,7 @@
 
   /* Privacy statement. */
   .private { text-align: center; padding-top: 140px; }
-  .private::before { content: ""; position: absolute; left: 50%; top: 60%; width: 900px; height: 520px; transform: translate(-50%, -50%);
+  .private::before { content: ""; position: absolute; left: 50%; top: 60%; width: min(900px, 100vw); height: 520px; transform: translate(-50%, -50%);
                      background: radial-gradient(closest-side, rgba(91,224,185,.13), transparent); pointer-events: none; z-index: -1; }
   .private h2 { font-size: clamp(2.4rem, 7vw, 5rem); line-height: 1; letter-spacing: -.055em; margin: 16px 0 20px; }
   .private h2 em { font-style: normal; color: var(--mint); }
