@@ -1,8 +1,7 @@
 """Render the app icon and logo from the brand mark.
 
 Writes packaging/icons/Throughline.{icns,ico,png} and the logo as SVG for the
-README (docs/images/mark.svg) and the website (site/images/mark.svg, also its
-favicon).
+website and README (site/images/mark.svg).
 
     QT_QPA_PLATFORM=offscreen uv run python scripts/build_icons.py
 
@@ -104,7 +103,7 @@ def build_ico(out: Path) -> None:
         big.unlink(missing_ok=True)
 
 
-LOGO_TARGETS = (ROOT / "docs" / "images" / "mark.svg", ROOT / "site" / "images" / "mark.svg")
+LOGO = ROOT / "site" / "images" / "mark.svg"
 LOGO_PX = 220
 
 
@@ -165,9 +164,8 @@ def main() -> int:
     render(CANVAS, shadow=True).save(str(OUT / "Throughline.png"))
     build_icns(OUT / "Throughline.icns")
     build_ico(OUT / "Throughline.ico")
-    for target in LOGO_TARGETS:
-        target.write_text(logo_svg(), encoding="utf-8")
-        print(f"{target.relative_to(ROOT)}  {target.stat().st_size // 1024} KB")
+    LOGO.write_text(logo_svg(), encoding="utf-8")
+    print(f"{LOGO.relative_to(ROOT)}  {LOGO.stat().st_size // 1024} KB")
     for path in sorted(OUT.iterdir()):
         print(f"{path.relative_to(ROOT)}  {path.stat().st_size // 1024} KB")
     return 0

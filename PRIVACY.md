@@ -1,34 +1,21 @@
 # Privacy policy
 
-_Last updated: 2026-12-10. Draft prepared for review by the project owner._
+_Last updated: 2027-01-01_
 
-Throughline is designed so that your presentation stays yours.
+**Stays on your computer**
 
-## What stays on your computer
+- Microphone audio is processed in memory and never saved or sent.
+- Transcripts, decks, scripts and reports are stored only in your user data
+  folder. You can turn history off in Settings.
+- API keys are stored in your system keychain.
 
-- **Microphone audio** is processed in memory to produce text and is never
-  written to disk or sent anywhere.
-- **Transcripts, imported decks and scripts, reports and session history**
-  are stored only in your user data folder. Turn off "Keep a history of my
-  sessions" in Settings to stop saving history; delete the folder to remove it.
-- **API keys** you enter are stored in your operating system's keychain.
+**Can leave your computer**
 
-## What can leave your computer, and only when
-
-| Feature | Default | What is sent | To whom |
+| Feature | Default | What is sent | To |
 |---|---|---|---|
-| Model download | First run | Standard HTTPS requests for model files | Hugging Face |
-| Update check | On | A request for the latest release number | GitHub |
-| Cloud recovery summaries | Off | The text of the points you skipped (never audio) | The provider you chose (OpenAI or Anthropic) under your own API key and their terms |
-| Usage statistics | Off | Event names and numbers only (e.g. session length, slide count, app version). Never text, audio or file names | Not sent anywhere in this version: queued locally for you to inspect |
-| Crash reports | Off | Nothing automatically. If enabled, after a crash you can review a report (your home folder name removed) and choose to open a pre-filled GitHub issue | GitHub, only if you submit it |
+| Model download | First run | A request for the model files | Hugging Face |
+| Update check | On | A request for the latest version number | GitHub |
+| Cloud summaries | Off | The text of points you skipped, never audio | OpenAI or Anthropic, with your own key |
+| Crash reports | Off | A report you review and submit yourself | GitHub |
 
-Ollama runs on your own computer; choosing it keeps summaries local.
-
-## Children
-
-Throughline is a general-purpose tool and does not knowingly collect data from anyone.
-
-## Contact
-
-Questions: open an issue at https://github.com/prishakhichadi/throughline/issues.
+Questions: [open an issue](https://github.com/prishakhichadi/throughline/issues).

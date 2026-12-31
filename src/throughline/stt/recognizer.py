@@ -62,7 +62,7 @@ class RecognizerOptions:
 
 
 class FasterWhisperRecognizer:
-    """CTranslate2 Whisper, int8 on CPU (ADR 0002). Loads lazily, thread-safe load."""
+    """CTranslate2 Whisper, int8 on CPU. Loads lazily, thread-safe load."""
 
     def __init__(self, model_dir: Path, options: RecognizerOptions) -> None:
         self._model_dir = model_dir

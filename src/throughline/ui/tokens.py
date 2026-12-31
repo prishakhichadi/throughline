@@ -1,8 +1,8 @@
-"""Design tokens for the "Frost" direction (see docs/design/DIRECTION.md).
+"""Design tokens: the single source for how the app looks.
 
 Everything visual comes from here: colour roles for light and dark, the overlay's own
 always-dark palette, a type scale in logical pixels (the same physical size on every
-OS), a 4/8 px spacing scale, radii, elevation and motion. Widgets never hard-code a
+OS), a 4/8 px spacing scale, radii and motion. Widgets never hard-code a
 colour or a size; ``tests/ui/test_theme.py`` checks text contrast against WCAG AA.
 """
 

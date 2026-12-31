@@ -42,7 +42,7 @@ def normalize_rows(vectors: npt.NDArray[np.float32]) -> npt.NDArray[np.float32]:
 class Model2VecEmbedder:
     """Static (distilled) sentence embeddings via model2vec.
 
-    Chosen in ADR 0003: encoding is ~0.1 ms per sentence on a laptop CPU with
+    Encoding is ~0.1 ms per sentence on a laptop CPU with
     no ONNX or torch runtime, and on our fixtures it separates paraphrases
     from ad-libs better than MiniLM. Loading is lazy and thread-safe.
     """

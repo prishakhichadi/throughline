@@ -5,7 +5,7 @@ turns each spoken fragment into one similarity score per point (cosine,
 higher is closer) and feeds them here together with the slide on screen when
 it is known.
 
-Design (see docs/adr/0004-windowed-tracker.md):
+Design:
 
 * **Windowed prior, not a hard window.** Every point is a candidate, but
   points away from the current slide pay a distance penalty, so a strong

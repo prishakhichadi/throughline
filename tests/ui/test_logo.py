@@ -1,8 +1,7 @@
-"""The logo files on the website and README match the mark the app draws."""
+"""The logo on the website and README matches the mark the app draws."""
 
 from pathlib import Path
 
-import pytest
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
@@ -20,14 +19,13 @@ def _blank() -> QImage:
     return image
 
 
-@pytest.mark.parametrize("logo", ["docs/images/mark.svg", "site/images/mark.svg"])
-def test_logo_file_matches_the_mark(qtbot: QtBot, logo: str) -> None:
+def test_logo_file_matches_the_mark(qtbot: QtBot) -> None:
     rect = QRectF(0, 0, PX, PX)
     drawn, filed = _blank(), _blank()
     painter = QPainter(drawn)
     paint_mark(painter, rect)
     painter.end()
-    renderer = QSvgRenderer(str(ROOT / logo))
+    renderer = QSvgRenderer(str(ROOT / "site/images/mark.svg"))
     assert renderer.isValid()
     painter = QPainter(filed)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)

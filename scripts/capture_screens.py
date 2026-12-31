@@ -4,7 +4,7 @@ Run from the repo root (no display needed)::
 
     QT_QPA_PLATFORM=offscreen uv run python scripts/capture_screens.py [OUTPUT_DIR]
 
-The default output is ``docs/design/after``. Windows are drawn off screen with
+The default output is ``build/screens``. Windows are drawn off screen with
 motion reduced, so every capture shows the settled state. Sessions, history and
 reports come from the demo data the UI tests use; nothing is recorded.
 """
@@ -311,7 +311,7 @@ SCREENS: tuple[Callable[[Capture, str], None], ...] = (
 
 
 def main(argv: list[str]) -> int:
-    out = Path(argv[1]) if len(argv) > 1 else ROOT / "docs/design/after"
+    out = Path(argv[1]) if len(argv) > 1 else ROOT / "build/screens"
     out.mkdir(parents=True, exist_ok=True)
     app = QApplication(argv[:1])
     set_reduced_motion(True)
