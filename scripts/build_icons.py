@@ -14,20 +14,26 @@ only) builds the .icns; the .ico and .png are written everywhere.
 
 from __future__ import annotations
 
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-from PySide6.QtCore import QRect, QRectF, QSize, Qt
+from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from throughline.ui.shell import paint_mark  # noqa: E402
+from throughline.ui.shell import (  # noqa: E402
+    MARK_INK,
+    MARK_PLACE,
+    MARK_THREAD,
+    MARK_UNITS,
+    mark_wave,
+    paint_mark,
+)
 
 OUT = ROOT / "packaging" / "icons"
 CANVAS = 1024
@@ -102,24 +108,55 @@ LOGO_TARGETS = (ROOT / "docs" / "images" / "mark.svg", ROOT / "site" / "images" 
 LOGO_PX = 220
 
 
-def build_logo(out: Path) -> None:
-    """The mark as an SVG, the tile filling the canvas (no icon grid margin)."""
-    from PySide6.QtSvg import QSvgGenerator
+def logo_svg() -> str:
+    """The mark as an SVG, the tile filling the canvas (no icon grid margin).
 
-    generator = QSvgGenerator()
-    generator.setFileName(str(out))
-    generator.setSize(QSize(LOGO_PX, LOGO_PX))
-    generator.setViewBox(QRect(0, 0, LOGO_PX, LOGO_PX))
-    generator.setTitle("Throughline")
-    painter = QPainter(generator)
-    paint_mark(painter, QRectF(0, 0, LOGO_PX, LOGO_PX))
-    painter.end()
-    # Qt sizes the file in millimetres; plain pixels scale as an <img> expects.
-    text = out.read_text(encoding="utf-8")
-    text = re.sub(
-        r'width="[0-9.]+mm" height="[0-9.]+mm"', f'width="{LOGO_PX}" height="{LOGO_PX}"', text
-    )
-    out.write_text(text.replace("<desc>Generated with Qt</desc>\n", ""), encoding="utf-8")
+    Written by hand from the mark's own path and colours: Qt's SVG writer drops
+    gradients on strokes, which turned the wave and the rim black. A test holds
+    this file to what ``paint_mark`` draws.
+    """
+    path = mark_wave()
+    points = [path.elementAt(i) for i in range(path.elementCount())]
+    wave = "M" + " L".join(f"{p.x:.1f},{p.y:.1f}" for p in points)  # type: ignore[attr-defined]
+    size, radius = MARK_UNITS, MARK_UNITS * 0.2257
+    tile = f'width="{size:g}" height="{size:g}" rx="{radius:.1f}"'
+    rim = f'x="3" y="3" width="{size - 6:g}" height="{size - 6:g}" rx="{radius - 3:.1f}"'
+    down = f'gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="{size:g}"'
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{LOGO_PX}" height="{LOGO_PX}" \
+viewBox="0 0 {size:g} {size:g}">
+<title>Throughline</title>
+<defs>
+<linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="{size * 0.3:g}" \
+y2="{size:g}">
+<stop offset="0" stop-color="{MARK_INK[0]}"/><stop offset="1" stop-color="{MARK_INK[1]}"/>
+</linearGradient>
+<linearGradient id="sheen" {down}>
+<stop offset="0" stop-color="#fff" stop-opacity=".102"/>
+<stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="rim" {down}>
+<stop offset="0" stop-color="#fff" stop-opacity=".22"/>
+<stop offset="1" stop-color="#fff" stop-opacity=".051"/>
+</linearGradient>
+<linearGradient id="thread" gradientUnits="userSpaceOnUse" x1="140" y1="0" x2="680" y2="0">
+<stop offset="0" stop-color="{MARK_THREAD[0]}"/>
+<stop offset=".5" stop-color="{MARK_THREAD[1]}"/>
+<stop offset="1" stop-color="{MARK_THREAD[2]}"/>
+</linearGradient>
+<radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="670" cy="412" r="128">
+<stop offset="0" stop-color="{MARK_PLACE}" stop-opacity=".502"/>
+<stop offset="1" stop-color="{MARK_PLACE}" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<rect {tile} fill="url(#ink)"/>
+<rect {tile} fill="url(#sheen)"/>
+<rect {rim} fill="none" stroke="url(#rim)" stroke-width="6"/>
+<path d="{wave}" fill="none" stroke="url(#thread)" stroke-width="46" \
+stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="670" cy="412" r="128" fill="url(#glow)"/>
+<circle cx="670" cy="412" r="40" fill="{MARK_PLACE}"/>
+</svg>
+"""
 
 
 def main() -> int:
@@ -129,7 +166,7 @@ def main() -> int:
     build_icns(OUT / "Throughline.icns")
     build_ico(OUT / "Throughline.ico")
     for target in LOGO_TARGETS:
-        build_logo(target)
+        target.write_text(logo_svg(), encoding="utf-8")
         print(f"{target.relative_to(ROOT)}  {target.stat().st_size // 1024} KB")
     for path in sorted(OUT.iterdir()):
         print(f"{path.relative_to(ROOT)}  {path.stat().st_size // 1024} KB")
