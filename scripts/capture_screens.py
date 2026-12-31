@@ -159,7 +159,7 @@ def capture_report(c: Capture, tag: str) -> None:
         w._report = report
         history = SessionHistory(w._paths.history).entries(report.deck_title)
         w._report_page.show_report(
-            report, history, mode="rehearsal", started="2026-12-08 20:40", animate=False
+            report, history, mode="rehearsal", started="2027-02-07 20:40", animate=False
         )
         w._show(w._report_page)
         c.save(w, f"{name}-{tag}")
