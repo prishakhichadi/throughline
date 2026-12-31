@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from throughline.ui.assets import paint_icon, ui_font
-from throughline.ui.components import label
+from throughline.ui.kit.text import label
 from throughline.ui.motion import Tween, reduced_motion
 from throughline.ui.theme import current, manager
 from throughline.ui.tokens import MOTION, RADIUS, SPACE, TYPE, ThemeMode, mix

@@ -29,7 +29,7 @@ from throughline.settings.model import OverlayCorner, Settings
 from throughline.settings.store import SettingsStore
 from throughline.stt.endpointing import EndpointerConfig
 from throughline.summary.providers import create_summarizer
-from throughline.ui import session as module
+from throughline.ui import session_controller as module
 
 if TYPE_CHECKING:
     from pathlib import Path

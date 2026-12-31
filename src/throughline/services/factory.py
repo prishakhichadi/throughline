@@ -19,10 +19,15 @@ from throughline.errors import DeckImportError
 from throughline.matching.cache import EmbeddingCache
 from throughline.matching.embedder import Model2VecEmbedder
 from throughline.matching.matcher import ScriptMatcher
-from throughline.models.registry import ModelSpec, embedding_model, speech_model
+from throughline.models.registry import (
+    DEFAULT_EMBEDDING_MODEL,
+    MULTILINGUAL_EMBEDDING_MODEL,
+    ModelSpec,
+    embedding_model,
+    speech_model,
+)
 from throughline.models.store import ModelStore
 from throughline.services.engine import EngineConfig, SessionEngine
-from throughline.settings.defaults import DEFAULT_EMBEDDING_MODEL, MULTILINGUAL_EMBEDDING_MODEL
 from throughline.settings.model import Mode, Sensitivity, Settings
 from throughline.stt.recognizer import FasterWhisperRecognizer, RecognizerOptions
 

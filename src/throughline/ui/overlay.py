@@ -42,8 +42,8 @@ from PySide6.QtWidgets import (
 
 from throughline.settings.model import OverlayCorner
 from throughline.ui.assets import ui_font
-from throughline.ui.components import FitLabel
 from throughline.ui.kit.meters import BreathingDot, rms_to_level
+from throughline.ui.kit.text import FitLabel
 from throughline.ui.motion import animate_property
 from throughline.ui.overlay_model import (
     GHOST_VISIBLE_S,

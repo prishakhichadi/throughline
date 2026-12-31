@@ -1,6 +1,6 @@
 """End-to-end evaluation on synthesized talk audio with the real models.
 
-Plays each ``eval/audio/<talk>.wav`` (see ``scripts/synthesize_talks.py``)
+Plays each ``eval/audio/<talk>.wav`` (see ``eval/synthesize_talks.py``)
 through the full engine: Silero VAD → endpointer → faster-whisper → matcher →
 tracker. Slide changes are injected at the labelled times, as a slide-sync
 source would. Reports alert precision/recall, coverage, word error rate and,
@@ -45,12 +45,11 @@ from throughline.domain.events import SlideChangeSource as Source
 from throughline.domain.model import Importance
 from throughline.matching.embedder import Model2VecEmbedder
 from throughline.matching.matcher import ScriptMatcher
-from throughline.models.registry import embedding_model, speech_model
+from throughline.models.registry import DEFAULT_EMBEDDING_MODEL, embedding_model, speech_model
 from throughline.models.store import ModelStore
 from throughline.services.engine import EngineConfig, SessionEngine
 from throughline.services.event_bus import EventBus
 from throughline.services.factory import deck_hotwords
-from throughline.settings.defaults import DEFAULT_EMBEDDING_MODEL
 from throughline.stt.recognizer import FasterWhisperRecognizer, RecognizerOptions
 
 AUDIO_DIR = ROOT / "eval/audio"
@@ -172,7 +171,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     for talk in load_talks(args.talks or None):
         wav = AUDIO_DIR / f"{talk.name}.wav"
         if not wav.exists():
-            print(f"skip {talk.name}: run scripts/synthesize_talks.py first", file=sys.stderr)
+            print(f"skip {talk.name}: run eval/synthesize_talks.py first", file=sys.stderr)
             continue
         timeline = json.loads((AUDIO_DIR / f"{talk.name}.timeline.json").read_text())
         audio = read_wav(wav)

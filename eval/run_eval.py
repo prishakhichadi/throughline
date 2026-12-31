@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from harness import load_deck, load_talks, run_talk, summarize
 from throughline.domain.tracker import TrackerConfig
 from throughline.matching.embedder import Model2VecEmbedder
-from throughline.settings.defaults import DEFAULT_EMBEDDING_MODEL
+from throughline.models.registry import DEFAULT_EMBEDDING_MODEL
 
 BASELINE = Path(__file__).resolve().parent / "baseline.json"
 TOLERANCE = 1e-9

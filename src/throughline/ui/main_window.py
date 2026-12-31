@@ -36,7 +36,7 @@ from throughline.domain.events import (
 )
 from throughline.domain.events import SlideChanged as SlideChangedEvent
 from throughline.errors import DeckImportError, ThroughlineError
-from throughline.report.render import to_html, to_markdown
+from throughline.report import to_html, to_markdown
 from throughline.services.factory import load_deck
 from throughline.services.history import SessionHistory
 from throughline.services.stars import StarStore
@@ -49,7 +49,7 @@ from throughline.ui.pages.editor import EditorPage
 from throughline.ui.pages.home import HomePage, file_exists, summarize
 from throughline.ui.pages.report import ReportPage
 from throughline.ui.pages.session import LivePage, PreparingPage
-from throughline.ui.session import SessionController
+from throughline.ui.session_controller import SessionController
 from throughline.ui.shell import AnimatedStack, Backdrop, Sidebar
 
 if TYPE_CHECKING:

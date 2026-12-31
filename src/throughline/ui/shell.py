@@ -31,9 +31,9 @@ from PySide6.QtWidgets import (
 
 from throughline.branding import APP_NAME
 from throughline.ui.assets import display_font, paint_icon, ui_font
-from throughline.ui.components import label
 from throughline.ui.kit.buttons import Keycaps
 from throughline.ui.kit.surfaces import StatusBadge
+from throughline.ui.kit.text import label
 from throughline.ui.motion import Tween, animate_property, fade_in, reduced_motion
 from throughline.ui.theme import current, manager
 from throughline.ui.tokens import (

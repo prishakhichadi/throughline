@@ -9,9 +9,9 @@ from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from throughline.ui.assets import paint_icon
-from throughline.ui.components import label
 from throughline.ui.kit.buttons import Button, IconButton
 from throughline.ui.kit.surfaces import IconTile, tone_color
+from throughline.ui.kit.text import label
 from throughline.ui.motion import Tween
 from throughline.ui.theme import current, manager
 from throughline.ui.tokens import MOTION, RADIUS, SPACE, ThemeMode

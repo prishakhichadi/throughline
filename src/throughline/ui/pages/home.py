@@ -13,7 +13,6 @@ from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVB
 
 from throughline.ui.assets import mono_font, ui_font
 from throughline.ui.charts import Ring, coverage_tone
-from throughline.ui.components import label
 from throughline.ui.kit.buttons import Button
 from throughline.ui.kit.surfaces import (
     Card,
@@ -23,6 +22,7 @@ from throughline.ui.kit.surfaces import (
     ScrollPage,
     SectionHeader,
 )
+from throughline.ui.kit.text import label
 from throughline.ui.motion import Tween
 from throughline.ui.shell import PageHeader
 from throughline.ui.theme import current, manager

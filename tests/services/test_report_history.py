@@ -6,7 +6,7 @@ import pytest
 from throughline.domain.analytics import SessionLog, build_report
 from throughline.domain.deck_builder import build_deck
 from throughline.domain.model import Slide
-from throughline.report.render import clock, to_html, to_markdown
+from throughline.report import clock, to_html, to_markdown
 from throughline.services.history import SessionHistory
 
 

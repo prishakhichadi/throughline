@@ -8,7 +8,6 @@ from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from throughline.ui.assets import display_font
-from throughline.ui.components import label
 from throughline.ui.kit.buttons import Button, IconButton, Keycaps
 from throughline.ui.kit.meters import BreathingDot, MicVisualizer
 from throughline.ui.kit.surfaces import (
@@ -18,6 +17,7 @@ from throughline.ui.kit.surfaces import (
     ScrollPage,
     Skeleton,
 )
+from throughline.ui.kit.text import label
 from throughline.ui.shell import PageHeader
 from throughline.ui.tokens import SPACE, TYPE
 

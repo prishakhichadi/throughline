@@ -2,7 +2,7 @@
 
 Audio is not committed (it is several MB); run this once on a Mac::
 
-    python3 scripts/synthesize_talks.py
+    python3 eval/synthesize_talks.py
 
 For every ``eval/fixtures/talks/<name>.json`` it writes ``eval/audio/<name>.wav``
 and ``eval/audio/<name>.timeline.json`` with the start and end time of each

@@ -28,12 +28,12 @@ from throughline.errors import AudioDeviceError, ProviderError
 from throughline.models.registry import SPEECH_MODELS
 from throughline.settings.model import Sensitivity, Settings, SummaryProvider
 from throughline.ui.assets import display_font
-from throughline.ui.components import label
 from throughline.ui.kit.buttons import Button
 from throughline.ui.kit.controls import LabeledSlider, Toggle
 from throughline.ui.kit.feedback import Dialog
 from throughline.ui.kit.inputs import SearchField, Select, ShortcutEdit
 from throughline.ui.kit.surfaces import Card, EmptyState, divider
+from throughline.ui.kit.text import label
 from throughline.ui.overlay import OverlayOptions, OverlayWindow
 from throughline.ui.overlay_model import Indicator, OverlayState
 from throughline.ui.shell import NavItem

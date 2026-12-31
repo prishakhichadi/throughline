@@ -6,7 +6,9 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Final
 
-from throughline.settings.defaults import DEFAULT_EMBEDDING_MODEL, MULTILINGUAL_EMBEDDING_MODEL
+DEFAULT_EMBEDDING_MODEL: Final = "minishlab/potion-base-32M"
+MULTILINGUAL_EMBEDDING_MODEL: Final = "minishlab/potion-multilingual-128M"
+"""Used when the presentation language is not English."""
 
 
 class ModelKind(Enum):

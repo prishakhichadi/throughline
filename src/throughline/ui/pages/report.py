@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from throughline.domain.analytics import COMFORTABLE_WPM
-from throughline.report.render import clock
+from throughline.report import clock
 from throughline.ui.assets import display_font, ui_font
 from throughline.ui.charts import (
     GOOD_COVERAGE,
@@ -30,9 +30,9 @@ from throughline.ui.charts import (
     coverage_tone,
     minute_ticks,
 )
-from throughline.ui.components import label
 from throughline.ui.kit.buttons import Button
 from throughline.ui.kit.surfaces import Card, IconTile, ScrollPage, StatusBadge
+from throughline.ui.kit.text import label
 from throughline.ui.pages.home import friendly_date
 from throughline.ui.shell import PageHeader
 from throughline.ui.tokens import SPACE, TYPE

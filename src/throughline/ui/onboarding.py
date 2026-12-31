@@ -32,13 +32,13 @@ from throughline.services.calibration import (
 from throughline.services.factory import PipelineBuilder, required_models
 from throughline.stt.endpointing import SAMPLE_RATE
 from throughline.ui.assets import display_font, ui_font
-from throughline.ui.components import label
 from throughline.ui.kit.buttons import Button
 from throughline.ui.kit.inputs import Select
 from throughline.ui.kit.meters import MicVisualizer
 from throughline.ui.kit.surfaces import Card, IconTile, ProgressBar, StatusBadge
+from throughline.ui.kit.text import label
 from throughline.ui.motion import curve, reduced_motion
-from throughline.ui.session import microphone_index
+from throughline.ui.session_controller import microphone_index
 from throughline.ui.shell import AnimatedStack, paint_frost
 from throughline.ui.theme import current, manager
 from throughline.ui.tokens import LINE, MOTION, SPACE, TYPE, Easing

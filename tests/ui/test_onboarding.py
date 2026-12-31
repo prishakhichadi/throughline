@@ -167,3 +167,46 @@ def test_calibration_without_a_microphone_says_so(qtbot, wizard) -> None:  # typ
     wizard._start_recording()
     assert "isn't available" in wizard._calibration_status.text()
     assert wizard._recording is None
+
+
+def test_onboarding_steps_and_finish(qtbot, monkeypatch, tmp_path) -> None:
+    from throughline.paths import AppPaths
+    from throughline.ui import onboarding as module
+
+    monkeypatch.setattr(module, "list_input_devices", lambda: [])
+    monkeypatch.setattr(module.Onboarding, "_open_microphone", lambda self: None)
+    paths = AppPaths(tmp_path / "d", tmp_path / "c", tmp_path / "l")
+    wizard = module.Onboarding(Settings(), paths)
+    qtbot.addWidget(wizard)
+    assert wizard.steps.index() == 0
+    wizard._go(3)
+    assert wizard.steps.index() == 3
+    wizard._go(4)
+    assert wizard.steps.index() == 4
+    wizard._finish_with_sample()
+    assert wizard.wants_sample
+    assert wizard.result_settings().onboarding_complete
+
+
+def test_onboarding_back_label_lines_up_with_the_heading(qtbot, monkeypatch, tmp_path) -> None:
+    """The ghost Back button's label sat 17 px in from the content edge."""
+    from PySide6.QtCore import QPoint
+    from PySide6.QtWidgets import QLabel
+
+    from throughline.paths import AppPaths
+    from throughline.ui import onboarding as module
+    from throughline.ui.kit.buttons import Button
+
+    monkeypatch.setattr(module, "list_input_devices", lambda: [])
+    monkeypatch.setattr(module.Onboarding, "_open_microphone", lambda self: None)
+    wizard = module.Onboarding(Settings(), AppPaths(tmp_path / "d", tmp_path / "c", tmp_path / "l"))
+    qtbot.addWidget(wizard)
+    wizard.resize(760, 600)
+    wizard.show()
+    wizard._go(1)
+    qtbot.wait(20)
+    page = wizard._pages.currentWidget()
+    back = next(b for b in page.findChildren(Button) if b.text() == "Back")
+    heading = next(q for q in page.findChildren(QLabel) if q.text() == "Check your microphone")
+    back_text_x = back.mapTo(wizard, QPoint(back.text_inset, 0)).x()
+    assert back_text_x == heading.mapTo(wizard, QPoint(0, 0)).x()
