@@ -35,16 +35,12 @@
   .label { font: 500 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-  /* Backdrop: two soft auroras over a fading dot grid, like the app's own. */
+  /* Backdrop: soft auroras in the logo's three colours. */
   .sky { position: absolute; inset: 0 0 auto; height: 1100px; pointer-events: none; z-index: 0;
          background:
            radial-gradient(600px 420px at 22% 18%, rgba(183, 148, 244, .34), transparent 70%),
            radial-gradient(520px 380px at 80% 30%, rgba(124, 156, 246, .28), transparent 70%),
            radial-gradient(420px 300px at 55% 72%, rgba(91, 224, 185, .16), transparent 70%); }
-  .sky::after { content: ""; position: absolute; inset: 0;
-         background-image: radial-gradient(rgba(255,255,255,.12) 1px, transparent 1px);
-         background-size: 28px 28px;
-         mask-image: radial-gradient(ellipse 70% 55% at 50% 30%, #000 30%, transparent 75%); }
 
   /* Floating pill navigation. */
   nav { position: sticky; top: 16px; z-index: 10; margin: 16px auto 0; max-width: 1120px; padding: 0 24px; }
